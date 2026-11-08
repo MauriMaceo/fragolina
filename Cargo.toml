@@ -1,0 +1,23 @@
+[package]
+name = "fragolina"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+slint = { version = "1.19", features = ["backend-android-activity-06"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+
+[build-dependencies]
+slint-build = "1.19"
+
+[package.metadata.android]
+package-name = "com.mauri.fragolina"
+apk-name = "Fragolina"
+version-code = 1
+version-name = "0.1.0"
+min-sdk-version = 24
+target-sdk-version = 35
+build-targets = ["aarch64-linux-android"]

@@ -7,17 +7,37 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-slint = { version = "1.19", features = ["backend-android-activity-06"] }
+slint = { version = "1.18.1", features = ["backend-android-activity-06"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 
 [build-dependencies]
-slint-build = "1.19"
+slint-build = "1.18.1"
 
 [package.metadata.android]
 package-name = "com.mauri.fragolina"
 apk-name = "Fragolina"
 version-code = 1
 version-name = "0.1.0"
-min-sdk-version = 24
+min-sdk-version = 26
 target-sdk-version = 35
 build-targets = ["aarch64-linux-android"]
+
+[package.metadata.android.application]
+label = "Fragolina"
+
+[[package.metadata.android.application.activity]]
+name = "android.app.NativeActivity"
+
+[[package.metadata.android.application.activity.meta_data]]
+name = "android.app.lib_name"
+value = "fragolina"
+
+[[package.metadata.android.application.activity.intent_filter]]
+actions = ["android.intent.action.MAIN"]
+categories = ["android.intent.category.LAUNCHER"]
+
+[package.metadata.android.signing.release]
+path = "/home/mauri/.android/fragolina-release.jks"
+keystore_password = "fragolina2024"
+key_alias = "fragolina"
+key_password = "fragolina2024"

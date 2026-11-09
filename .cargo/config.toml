@@ -1,0 +1,6 @@
+[env]
+ANDROID_NDK_ROOT = "/home/mauri/Android/Sdk/ndk/27.2.12479018"
+ANDROID_HOME = "/home/mauri/Android/Sdk"
+
+[target.aarch64-linux-android]
+linker = "/home/mauri/Android/Sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"

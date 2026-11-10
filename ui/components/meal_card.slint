@@ -1,0 +1,68 @@
+//MAYUSCULAS// CARD DE UNA COMIDA CON NOMBRE, MACROS Y BOTÓN DE AÑADIR //
+
+export component MealCard inherits Rectangle {
+    //MAYUSCULAS// DATOS DE LA COMIDA; LOS TOTALES SON CERO HASTA TENER ALIMENTOS //
+    in property <string> name: "";
+    in property <int> calories: 0;
+    in property <float> protein: 0.0;
+    in property <float> carbs: 0.0;
+    in property <float> fat: 0.0;
+
+    //MAYUSCULAS// AVISA DE QUE SE QUIERE AÑADIR UN ALIMENTO A ESTA COMIDA //
+    callback add-food();
+
+    //MAYUSCULAS// UNA COMIDA SIN ALIMENTOS NO TIENE NINGÚN MACRO REGISTRADO //
+    property <bool> empty: root.calories == 0 && root.protein == 0.0 && root.carbs == 0.0 && root.fat == 0.0;
+
+    border-radius: 16px;
+    background: #ffffff;
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 8px;
+
+        HorizontalLayout {
+            alignment: space-between;
+
+            Text {
+                text: root.name;
+                font-size: 16px;
+                font-weight: 600;
+                color: #2d2d2d;
+                vertical-alignment: center;
+            }
+
+            //MAYUSCULAS// BOTÓN CIRCULAR DE AÑADIR; POR AHORA NO TIENE LÓGICA //
+            Rectangle {
+                min-width: 40px;
+                max-width: 40px;
+                min-height: 40px;
+                max-height: 40px;
+                border-radius: 20px;
+                background: #e85a71;
+
+                Text {
+                    text: "+";
+                    color: #ffffff;
+                    font-size: 22px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+
+                TouchArea {
+                    clicked => {
+                        root.add-food();
+                    }
+                }
+            }
+        }
+
+        Text {
+            text: root.empty ? "Sin registrar" : root.calories + " kcal · " + root.protein + "g P · " + root.carbs + "g C · " + root.fat + "g G";
+            font-size: 14px;
+            color: #6b6b6b;
+            font-italic: root.empty;
+        }
+    }
+}

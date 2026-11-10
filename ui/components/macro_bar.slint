@@ -1,0 +1,53 @@
+//MAYUSCULAS// BARRA DE PROGRESO DE UN MACRO CON ETIQUETA Y VALOR //
+
+export component MacroBar inherits HorizontalLayout {
+    //MAYUSCULAS// ETIQUETA DEL MACRO Y VALOR CONSUMIDO EN GRAMOS //
+    in property <string> label: "";
+    in property <string> value: "0 g";
+
+    //MAYUSCULAS// PROPORCIÓN CONSUMIDA ENTRE 0 Y 1; VACÍA POR DEFECTO //
+    in property <float> ratio: 0.0;
+
+    spacing: 8px;
+
+    Text {
+        text: root.label;
+        font-size: 14px;
+        color: #6b6b6b;
+        min-width: 64px;
+        max-width: 64px;
+        vertical-alignment: center;
+    }
+
+    //MAYUSCULAS// CARRIL QUE CENTRA VERTICALMENTE LA BARRA DE 6 PX EN LA FILA //
+    Rectangle {
+        VerticalLayout {
+            alignment: center;
+
+            Rectangle {
+                border-radius: 3px;
+                background: #f5c4c8;
+                min-height: 6px;
+                max-height: 6px;
+
+                //MAYUSCULAS// RELLENO PROPORCIONAL; VERDE SI EL MACRO LLEGA AL 100 % //
+                Rectangle {
+                    width: parent.width * root.ratio;
+                    height: parent.height;
+                    border-radius: 3px;
+                    background: root.ratio >= 1.0 ? #7cc576 : #e85a71;
+                }
+            }
+        }
+    }
+
+    Text {
+        text: root.value;
+        font-size: 14px;
+        color: #6b6b6b;
+        min-width: 44px;
+        max-width: 44px;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+}

@@ -1,6 +1,8 @@
-//MAYUSCULAS// PANTALLA PRINCIPAL: SELECTOR DE COMIDAS Y BOTÓN DE AÑADIR //
+//MAYUSCULAS// PANTALLA PRINCIPAL: RESUMEN DEL DÍA Y LISTA DE COMIDAS //
 
-import { Button } from "std-widgets.slint";
+import { ListView } from "std-widgets.slint";
+import { MacroBar } from "../components/macro_bar.slint";
+import { MealCard } from "../components/meal_card.slint";
 
 export component MainScreen inherits Rectangle {
     //MAYUSCULAS// OCUPA TODO EL ESPACIO QUE LE CEDE LA VENTANA //
@@ -10,56 +12,113 @@ export component MainScreen inherits Rectangle {
     //MAYUSCULAS// FONDO CREMA MUY CLARO DEFINIDO EN EL DISEÑO DE UI //
     background: #fdf6f0;
 
-    //MAYUSCULAS// NÚMERO DE COMIDAS POR DÍA ELEGIDO; TRES POR DEFECTO //
-    in-out property <int> meals-per-day: 3;
+    //MAYUSCULAS// NOMBRES DE LAS COMIDAS CONFIGURADAS PARA EL DÍA //
+    in property <[string]> meal-names;
 
-    //MAYUSCULAS// SOLICITA AÑADIR UNA COMIDA AL RESTO DE LA APLICACIÓN //
-    callback add-meal();
+    //MAYUSCULAS// ALTO DEL ÁREA SEGURA SUPERIOR (STATUS BAR, NOTCH) QUE CEDE LA VENTANA //
+    in property <length> safe-area-top: 0px;
+
+    //MAYUSCULAS// ALTO DEL ÁREA SEGURA INFERIOR (BARRA DE GESTOS) QUE CEDE LA VENTANA //
+    in property <length> safe-area-bottom: 0px;
+
+    //MAYUSCULAS// NAVEGACIÓN A CONFIGURACIÓN Y AÑADIR ALIMENTO A UNA COMIDA //
+    callback open-settings();
+    callback add-food(int);
 
     VerticalLayout {
-        alignment: start;
-        padding: 24px;
-        spacing: 16px;
+        //MAYUSCULAS// BAJA EL CONTENIDO POR DEBAJO DE LA BARRA DE ESTADO DE ANDROID //
+        padding-top: Math.max(16px, root.safe-area-top);
+        //MAYUSCULAS// DEJA LIBRE LA BARRA DE GESTOS PARA QUE NO TAPE LA ÚLTIMA CARD //
+        padding-bottom: Math.max(16px, root.safe-area-bottom);
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 12px;
 
-        //MAYUSCULAS// SELECTOR TÁCTIL DE 1 A 7 COMIDAS EN UNA SOLA FILA //
-        HorizontalLayout {
-            spacing: 4px;
+        //MAYUSCULAS// CABECERA CON EL ACCESO A CONFIGURACIÓN ALINEADO A LA DERECHA //
+        Rectangle {
+            min-height: 56px;
+            max-height: 56px;
 
-            for index in 7 : Button {
-                text: (index + 1);
-                primary: index + 1 == root.meals-per-day;
-                //MAYUSCULAS// CUADRADO DE 44 PX QUE SE ENCOGE SOLO EN PANTALLAS ESTRECHAS //
-                min-width: 0;
-                preferred-width: 44px;
-                max-width: 44px;
-                min-height: 44px;
-                max-height: 44px;
-                clicked => {
-                    root.meals-per-day = index + 1;
+            HorizontalLayout {
+                alignment: end;
+
+                //MAYUSCULAS// BOTÓN CIRCULAR CON EL ENGRANAJE DE CONFIGURACIÓN //
+                Rectangle {
+                    min-width: 40px;
+                    max-width: 40px;
+                    min-height: 40px;
+                    max-height: 40px;
+                    border-radius: 20px;
+                    background: transparent;
+                    border-width: 1px;
+                    border-color: #f5c4c8;
+
+                    Text {
+                        text: "⚙";
+                        font-size: 18px;
+                        color: #2d2d2d;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    TouchArea {
+                        clicked => {
+                            root.open-settings();
+                        }
+                    }
                 }
             }
         }
 
-        Text {
-            text: "Comidas por día: " + root.meals-per-day;
-            font-size: 14px;
-            color: #6b6b6b;
-            horizontal-alignment: left;
-        }
-
-        //MAYUSCULAS// ABSORBE EL ESPACIO LIBRE PARA EMPUJAR EL BOTÓN HACIA ABAJO //
+        //MAYUSCULAS// RESUMEN DEL DÍA: CALORÍAS Y BARRAS DE MACROS VACÍAS //
         Rectangle {
-            vertical-stretch: 1;
+            border-radius: 16px;
+            background: #ffffff;
+
+            VerticalLayout {
+                padding: 16px;
+                spacing: 12px;
+
+                Text {
+                    text: "0 kcal";
+                    font-size: 32px;
+                    font-weight: 700;
+                    color: #2d2d2d;
+                }
+
+                MacroBar {
+                    label: "Proteína";
+                }
+
+                MacroBar {
+                    label: "Carbos";
+                }
+
+                MacroBar {
+                    label: "Grasa";
+                }
+            }
         }
 
-        Button {
-            text: "Añadir comida";
-            primary: true;
-            //MAYUSCULAS// ALTURA FIJA DE 48 PX SIN ROMPER EL LAYOUT VERTICAL //
-            min-height: 48px;
-            max-height: 48px;
-            clicked => {
-                root.add-meal();
+        //MAYUSCULAS// LISTA VERTICAL DESPLAZABLE CON UNA CARD POR COMIDA //
+        ListView {
+            vertical-stretch: 1;
+
+            for meal-name[index] in root.meal-names : Rectangle {
+                //MAYUSCULAS// EL ALTO INCLUYE EL HUECO DE 12 PX ENTRE CARDS //
+                height: 116px;
+                background: transparent;
+
+                VerticalLayout {
+                    padding-bottom: 12px;
+
+                    MealCard {
+                        name: meal-name;
+                        add-food => {
+                            root.add-food(index);
+                        }
+                    }
+                }
             }
         }
     }

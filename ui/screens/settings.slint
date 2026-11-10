@@ -1,0 +1,182 @@
+//MAYUSCULAS// PANTALLA DE CONFIGURACIÓN: NÚMERO DE COMIDAS Y SUS NOMBRES //
+
+import { ListView } from "std-widgets.slint";
+import { PrimaryButton } from "../components/primary_button.slint";
+
+export component SettingsScreen inherits Rectangle {
+    //MAYUSCULAS// OCUPA TODO EL ESPACIO QUE LE CEDE LA VENTANA //
+    width: 100%;
+    height: 100%;
+
+    //MAYUSCULAS// FONDO CREMA MUY CLARO DEFINIDO EN EL DISEÑO DE UI //
+    background: #fdf6f0;
+
+    //MAYUSCULAS// ESTADO COMPARTIDO CON LA PANTALLA PRINCIPAL //
+    in-out property <int> meal-count: 3;
+    in-out property <[string]> meal-names;
+
+    //MAYUSCULAS// ALTO DEL ÁREA SEGURA SUPERIOR (STATUS BAR, NOTCH) QUE CEDE LA VENTANA //
+    in property <length> safe-area-top: 0px;
+
+    //MAYUSCULAS// ALTO DEL ÁREA SEGURA INFERIOR (BARRA DE GESTOS) QUE CEDE LA VENTANA //
+    in property <length> safe-area-bottom: 0px;
+
+    //MAYUSCULAS// CIERRE SIN GUARDAR, GUARDADO Y AVISO DE CAMBIO DE NÚMERO //
+    callback close();
+    callback save();
+    callback count-changed(int);
+
+    VerticalLayout {
+        //MAYUSCULAS// BAJA EL CONTENIDO POR DEBAJO DE LA BARRA DE ESTADO DE ANDROID //
+        padding-top: Math.max(16px, root.safe-area-top);
+        //MAYUSCULAS// DEJA LIBRE LA BARRA DE GESTOS PARA QUE NO TAPE EL BOTÓN GUARDAR //
+        padding-bottom: Math.max(16px, root.safe-area-bottom);
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 12px;
+
+        //MAYUSCULAS// CABECERA CON BOTÓN DE VOLVER Y TÍTULO CENTRADO //
+        Rectangle {
+            min-height: 56px;
+            max-height: 56px;
+
+            HorizontalLayout {
+                alignment: space-between;
+
+                Rectangle {
+                    min-width: 40px;
+                    max-width: 40px;
+                    min-height: 40px;
+                    max-height: 40px;
+                    border-radius: 20px;
+                    background: transparent;
+                    border-width: 1px;
+                    border-color: #f5c4c8;
+
+                    Text {
+                        text: "←";
+                        font-size: 20px;
+                        color: #2d2d2d;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    TouchArea {
+                        clicked => {
+                            root.close();
+                        }
+                    }
+                }
+
+                Text {
+                    text: "Configuración";
+                    font-size: 20px;
+                    font-weight: 700;
+                    color: #2d2d2d;
+                    vertical-alignment: center;
+                }
+
+                //MAYUSCULAS// HUECO SIMÉTRICO PARA QUE EL TÍTULO QUEDE CENTRADO //
+                Rectangle {
+                    min-width: 40px;
+                    max-width: 40px;
+                    min-height: 40px;
+                    max-height: 40px;
+                    background: transparent;
+                }
+            }
+        }
+
+        //MAYUSCULAS// SECCIÓN: ELECCIÓN DEL NÚMERO DE COMIDAS POR DÍA //
+        Text {
+            text: "Número de comidas por día";
+            font-size: 14px;
+            color: #6b6b6b;
+        }
+
+        HorizontalLayout {
+            spacing: 4px;
+
+            for index in 7 : Rectangle {
+                //MAYUSCULAS// CHIP CIRCULAR DE 44 PX QUE SE ENCOGE EN PANTALLAS ESTRECHAS //
+                min-width: 0;
+                preferred-width: 44px;
+                max-width: 44px;
+                min-height: 44px;
+                max-height: 44px;
+                border-radius: 22px;
+                background: index + 1 == root.meal-count ? #e85a71 : #ffffff;
+                border-width: 1px;
+                border-color: #f5c4c8;
+
+                Text {
+                    text: (index + 1);
+                    font-size: 16px;
+                    font-weight: 600;
+                    color: index + 1 == root.meal-count ? #ffffff : #2d2d2d;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+
+                TouchArea {
+                    clicked => {
+                        root.meal-count = index + 1;
+                        root.count-changed(index + 1);
+                    }
+                }
+            }
+        }
+
+        //MAYUSCULAS// SECCIÓN: NOMBRES EDITABLES DE CADA COMIDA //
+        Text {
+            text: "Nombres de las comidas";
+            font-size: 14px;
+            color: #6b6b6b;
+        }
+
+        ListView {
+            vertical-stretch: 1;
+
+            for meal-name[index] in root.meal-names : Rectangle {
+                //MAYUSCULAS// EL ALTO INCLUYE EL HUECO DE 12 PX ENTRE CAMPOS //
+                height: 56px;
+                background: transparent;
+
+                VerticalLayout {
+                    padding-bottom: 12px;
+
+                    Rectangle {
+                        border-radius: 12px;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #f5c4c8;
+                        min-height: 44px;
+
+                        VerticalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            alignment: center;
+
+                            field := TextInput {
+                                text: meal-name;
+                                color: #2d2d2d;
+                                font-size: 14px;
+                                edited => {
+                                    root.meal-names[index] = field.text;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        //MAYUSCULAS// GUARDA LOS CAMBIOS EN MEMORIA Y VUELVE A LA PANTALLA PRINCIPAL //
+        PrimaryButton {
+            text: "Guardar";
+            clicked => {
+                root.save();
+            }
+        }
+    }
+}

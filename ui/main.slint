@@ -1,7 +1,8 @@
-//MAYUSCULAS// VENTANA PRINCIPAL: SOLO ORQUESTA SPLASH Y PANTALLA PRINCIPAL //
+//MAYUSCULAS// VENTANA PRINCIPAL: ORQUESTA SPLASH, PANTALLA PRINCIPAL Y CONFIGURACIÓN //
 
 import { SplashScreen } from "screens/splash.slint";
 import { MainScreen } from "screens/main_screen.slint";
+import { SettingsScreen } from "screens/settings.slint";
 
 export component MainWindow inherits Window {
     title: "Fragolina";
@@ -10,45 +11,107 @@ export component MainWindow inherits Window {
     //MAYUSCULAS// FONDO NEGRO PARA QUE EL FUNDIDO DEL SPLASH NO DESTELLE //
     background: #000000;
 
-    //MAYUSCULAS// ESTADO DE LA TRANSICIÓN: VERDADERO MIENTRAS SE VE EL SPLASH //
+    //MAYUSCULAS// ESTADO COMPARTIDO CON RUST: NÚMERO DE COMIDAS Y SUS NOMBRES //
+    in-out property <int> meal-count: 3;
+    in-out property <[string]> meal-names;
+
+    //MAYUSCULAS// CALLBACKS HACIA RUST PARA RECALCULAR NOMBRES Y GUARDAR CAMBIOS //
+    callback resize-meals(int);
+    callback save-settings();
+
+    //MAYUSCULAS// VISIBILIDAD DE CADA CAPA DE LA APLICACIÓN //
     property <bool> splash-visible: true;
-
-    //MAYUSCULAS// VERDADERO CUANDO EL SPLASH YA SALIÓ DEL ÁRBOL Y NO PUEDE ROBAR TOQUES //
     property <bool> splash-hidden: false;
+    property <bool> settings-open: false;
+    property <bool> settings-hidden: true;
 
-    //MAYUSCULAS// PANTALLA PRINCIPAL DEBAJO: OCULTA HASTA QUE TERMINE EL SPLASH //
+    //MAYUSCULAS// CAPA BASE: PANTALLA PRINCIPAL DEL DÍA //
     main-screen := MainScreen {
-        opacity: 0;
-        animate opacity { duration: 400ms; easing: ease-in-out; }
+        meal-names: root.meal-names;
+
+        //MAYUSCULAS// CEDE EL ÁREA SEGURA SUPERIOR DEL DISPOSITIVO A LA PANTALLA //
+        safe-area-top: root.safe-area-insets.top;
+        //MAYUSCULAS// CEDE EL ÁREA SEGURA INFERIOR DEL DISPOSITIVO A LA PANTALLA //
+        safe-area-bottom: root.safe-area-insets.bottom;
+
+        open-settings => {
+            //MAYUSCULAS// METE LA CONFIGURACIÓN EN EL ÁRBOL ANTES DE ANIMAR SU ENTRADA //
+            root.settings-hidden = false;
+            root.settings-open = true;
+        }
+
+        add-food(index) => {
+            //MAYUSCULAS// PENDIENTE: ABRIR LA PANTALLA DE AÑADIR ALIMENTO //
+        }
     }
 
-    //MAYUSCULAS// SPLASH ENCIMA: SE FUNDE Y LUEGO SE RETIRA DEL ÁRBOL //
+    //MAYUSCULAS// CAPA INTERMEDIA: CONFIGURACIÓN, OCULTA HASTA QUE SE ABRE //
+    settings-screen := SettingsScreen {
+        visible: !root.settings-hidden;
+        opacity: 0;
+        animate opacity { duration: 300ms; easing: ease-in-out; }
+        meal-count <=> root.meal-count;
+        meal-names: root.meal-names;
+
+        //MAYUSCULAS// CEDE EL ÁREA SEGURA SUPERIOR DEL DISPOSITIVO A LA PANTALLA //
+        safe-area-top: root.safe-area-insets.top;
+        //MAYUSCULAS// CEDE EL ÁREA SEGURA INFERIOR DEL DISPOSITIVO A LA PANTALLA //
+        safe-area-bottom: root.safe-area-insets.bottom;
+
+        count-changed(count) => {
+            root.resize-meals(count);
+        }
+
+        close => {
+            root.settings-open = false;
+        }
+
+        save => {
+            root.save-settings();
+            root.settings-open = false;
+        }
+    }
+
+    //MAYUSCULAS// CAPA SUPERIOR: SPLASH, SE FUNDE Y LUEGO SE RETIRA DEL ÁRBOL //
     splash := SplashScreen {
         visible: !root.splash-hidden;
         animate opacity { duration: 400ms; easing: ease-in-out; }
+
         finished => {
             root.splash-visible = false;
         }
     }
 
-    //MAYUSCULAS// ESPERA A QUE TERMINE EL FUNDIDO PARA OCULTAR EL SPLASH DEL TODO //
+    //MAYUSCULAS// ESPERA AL FUNDIDO DEL SPLASH PARA RETIRARLO Y NO ROBAR TOQUES //
     retire-splash := Timer {
         interval: 400ms;
-        running: !root.splash-visible;
+        running: !root.splash-visible && !root.splash-hidden;
         triggered => {
-            retire-splash.running = false;
             root.splash-hidden = true;
+        }
+    }
+
+    //MAYUSCULAS// RETIRA LA CONFIGURACIÓN CUANDO TERMINA SU FUNDIDO DE SALIDA //
+    hide-settings := Timer {
+        interval: 300ms;
+        running: !root.settings-open && !root.settings-hidden;
+        triggered => {
+            root.settings-hidden = true;
         }
     }
 
     states [
         splash_shown when root.splash-visible: {
             splash.opacity: 1;
-            main-screen.opacity: 0;
+            settings-screen.opacity: 0;
         }
-        main_shown when !root.splash-visible: {
+        main_shown when !root.splash-visible && !root.settings-open: {
             splash.opacity: 0;
-            main-screen.opacity: 1;
+            settings-screen.opacity: 0;
+        }
+        settings_shown when root.settings-open: {
+            splash.opacity: 0;
+            settings-screen.opacity: 1;
         }
     ]
 }

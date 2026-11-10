@@ -1,3 +1,8 @@
+//MAYUSCULAS// ENTRY POINT MÍNIMO: ARRANQUE DE ANDROID Y ENLACE CON LA UI //
+
+pub mod domain;
+pub mod ui;
+
 slint::include_modules!();
 
 #[cfg(target_os = "android")]
@@ -9,9 +14,10 @@ fn android_main(app: slint::android::AndroidApp) {
         return;
     }
 
-    //MAYUSCULAS// CREA LA VENTANA PRINCIPAL Y LA EJECUTA REPORTANDO FALLOS //
+    //MAYUSCULAS// CREA LA VENTANA, CONECTA EL ESTADO Y LA EJECUTA REPORTANDO FALLOS //
     match MainWindow::new() {
         Ok(main_window) => {
+            ui::bridge::setup(&main_window);
             if let Err(error) = main_window.run() {
                 eprintln!("Error ejecutando la ventana principal: {error}");
             }

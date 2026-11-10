@@ -1,0 +1,28 @@
+//MAYUSCULAS// BOTÓN PRINCIPAL CON LA PALETA DE ACENTO DE LA APP //
+
+export component PrimaryButton inherits Rectangle {
+    in property <string> text: "";
+
+    callback clicked();
+
+    //MAYUSCULAS// ALTURA Y RADIO FIJOS SEGÚN EL DISEÑO DE UI //
+    min-height: 48px;
+    max-height: 48px;
+    border-radius: 12px;
+    background: #e85a71;
+
+    Text {
+        text: root.text;
+        color: #ffffff;
+        font-size: 16px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}

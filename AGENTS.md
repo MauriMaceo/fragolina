@@ -37,11 +37,18 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 ## 3. Estado actual
 
 - ✅ Splash screen con glitch retrofuture (3 s)
-- ✅ Pantalla principal con selector de 1 a 7 comidas
-- ✅ Transición splash → main sin capturar toques
-- ✅ UI ocupa pantalla completa en cualquier resolución
-- ⏳ Pendiente: botón "Añadir comida" funcional
-- ⏳ Pendiente: integración SQLite (`meal_entries`)
+- ✅ Pantalla principal rediseñada: header con ⚙️, resumen del día, cards de comidas
+- ✅ Pantalla de Configuración: chips 1-7, campos editables de nombre
+- ✅ Componente reutilizable meal_card.slint
+- ✅ Safe area top y bottom compensados (safe-area-insets de Slint 1.18.1)
+- ✅ Separación de capas: src/domain/state.rs, src/ui/bridge.rs, src/lib.rs mínimo
+- ✅ Nombres por defecto: Comida 1, Comida 2, Comida 3; nuevas: Comida N
+- ✅ Recuperación de nombres editados al reducir y volver a crecer
+- ⏳ Pendiente: persistencia de AppState (hoy se pierde al cerrar la app)
+- ⏳ Pendiente: fecha en la pantalla principal
+- ⏳ Pendiente: objetivos de macros en Configuración
+- ⏳ Pendiente: botón "+" funcional con entrada manual
+- ⏳ Pendiente: integración SQLite (esquema `foods`, `meal_entries`, `goals`)
 - ⏳ Pendiente: catálogo de alimentos (Open Food Facts)
 
 **Antes de decir "funciona", verificar que existe `target/release/apk/fragolina.apk` y que `apksigner verify` devuelve `Verifies`.**
@@ -77,7 +84,6 @@ text
 
 ## 5. Comandos de build
 
-```bash
 # Desarrollo en escritorio (ciclo rápido)
 cargo run
 
@@ -90,7 +96,7 @@ cargo apk2 run --target aarch64-linux-android --release
 # Verificar APK
 $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose target/release/apk/fragolina.apk
 
-6. Trampas conocidas (no repetir)
+#6. Trampas conocidas (no repetir)
 6.1 Edición de archivos de configuración
 
 Nunca usar nano para pegar debajo del contenido existente. Causa duplicados que TOML rechaza (duplicate key). Siempre sobrescribir con heredoc; si el contenido es largo, dividir en bloques con cat >> y verificar con grep tras cada bloque.
@@ -112,7 +118,8 @@ Debe coincidir con min-sdk-version (26 → android26-clang). Configurado en .car
 6.7 Contraseña del keystore
 
 Si falla con keystore password was incorrect, no se puede recuperar: recrear keystore y actualizar Cargo.toml con sed.
-7. Diseño de UI (referencia)
+
+#7. Diseño de UI (referencia)
 7.1 Splash screen
 
     Duración: 3 segundos exactos (Timer { interval: 3s; }).
@@ -141,23 +148,19 @@ Si falla con keystore password was incorrect, no se puede recuperar: recrear key
 
     Estilo: moderno, intuitivo, con jerarquía tipográfica clara.
 
-8. Roadmap inmediato
+#8. Roadmap inmediato
 
-    ⏳ Splash screen con glitch retrofuture (3 s)
+1. ✅ Splash screen con glitch retrofuture (completado)
+2. ✅ Pantalla principal con cards de comidas y Configuración (completado)
+3. ⏳ Persistencia de AppState en filesDir (JSON o SQLite)
+4. ⏳ Fecha en pantalla principal
+5. ⏳ Objetivos de macros en Configuración
+6. ⏳ Botón "+" con entrada manual + SQLite
+7. ⏳ Catálogo de alimentos (Open Food Facts empaquetado)
+8. ⏳ README con screenshots + GitHub Release del APK
 
-    ⏳ Pantalla principal con selector de 1 a 7 comidas
 
-    ⏳ Transición splash → main
-
-    ⏳ Botón "Añadir comida" funcional (en memoria)
-
-    ⏳ Integración SQLite: guardar/leer meal_entries
-
-    ⏳ Catálogo de alimentos (Open Food Facts empaquetado)
-
-    ⏳ Cálculo de macros diarios y pantalla de resumen
-
-9. Prohibiciones
+#9. Prohibiciones
 
     ❌ Dependencias de red.
 
@@ -175,7 +178,7 @@ Si falla con keystore password was incorrect, no se puede recuperar: recrear key
 
     ❌ Commitear target/, *.apk, *.jks, *.so.
 
-10. Cómo debe trabajar un agente
+# 10. Cómo debe trabajar un agente
 
     Leer AGENTS.md (este archivo) completo.
 

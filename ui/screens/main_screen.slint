@@ -1,0 +1,66 @@
+//MAYUSCULAS// PANTALLA PRINCIPAL: SELECTOR DE COMIDAS Y BOTÓN DE AÑADIR //
+
+import { Button } from "std-widgets.slint";
+
+export component MainScreen inherits Rectangle {
+    //MAYUSCULAS// OCUPA TODO EL ESPACIO QUE LE CEDE LA VENTANA //
+    width: 100%;
+    height: 100%;
+
+    //MAYUSCULAS// FONDO CREMA MUY CLARO DEFINIDO EN EL DISEÑO DE UI //
+    background: #fdf6f0;
+
+    //MAYUSCULAS// NÚMERO DE COMIDAS POR DÍA ELEGIDO; TRES POR DEFECTO //
+    in-out property <int> meals-per-day: 3;
+
+    //MAYUSCULAS// SOLICITA AÑADIR UNA COMIDA AL RESTO DE LA APLICACIÓN //
+    callback add-meal();
+
+    VerticalLayout {
+        alignment: start;
+        padding: 24px;
+        spacing: 16px;
+
+        //MAYUSCULAS// SELECTOR TÁCTIL DE 1 A 7 COMIDAS EN UNA SOLA FILA //
+        HorizontalLayout {
+            spacing: 4px;
+
+            for index in 7 : Button {
+                text: (index + 1);
+                primary: index + 1 == root.meals-per-day;
+                //MAYUSCULAS// CUADRADO DE 44 PX QUE SE ENCOGE SOLO EN PANTALLAS ESTRECHAS //
+                min-width: 0;
+                preferred-width: 44px;
+                max-width: 44px;
+                min-height: 44px;
+                max-height: 44px;
+                clicked => {
+                    root.meals-per-day = index + 1;
+                }
+            }
+        }
+
+        Text {
+            text: "Comidas por día: " + root.meals-per-day;
+            font-size: 14px;
+            color: #6b6b6b;
+            horizontal-alignment: left;
+        }
+
+        //MAYUSCULAS// ABSORBE EL ESPACIO LIBRE PARA EMPUJAR EL BOTÓN HACIA ABAJO //
+        Rectangle {
+            vertical-stretch: 1;
+        }
+
+        Button {
+            text: "Añadir comida";
+            primary: true;
+            //MAYUSCULAS// ALTURA FIJA DE 48 PX SIN ROMPER EL LAYOUT VERTICAL //
+            min-height: 48px;
+            max-height: 48px;
+            clicked => {
+                root.add-meal();
+            }
+        }
+    }
+}

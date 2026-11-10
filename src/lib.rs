@@ -3,8 +3,19 @@ slint::include_modules!();
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 fn android_main(app: slint::android::AndroidApp) {
-    slint::android::init(app).expect("Error inicializando Slint para Android");
+    //MAYUSCULAS// INICIALIZA EL BACKEND ANDROID DE SLINT SIN PANICAR //
+    if let Err(error) = slint::android::init(app) {
+        eprintln!("Error inicializando Slint para Android: {error}");
+        return;
+    }
 
-    let main_window = MainWindow::new().expect("Error creando la ventana");
-    main_window.run().expect("Error ejecutando la ventana");
+    //MAYUSCULAS// CREA LA VENTANA PRINCIPAL Y LA EJECUTA REPORTANDO FALLOS //
+    match MainWindow::new() {
+        Ok(main_window) => {
+            if let Err(error) = main_window.run() {
+                eprintln!("Error ejecutando la ventana principal: {error}");
+            }
+        }
+        Err(error) => eprintln!("Error creando la ventana principal: {error}"),
+    }
 }

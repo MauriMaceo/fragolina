@@ -1,6 +1,6 @@
 # AGENTS.md — Contexto del proyecto Fragolina
 
-Este documento es la fuente de verdad para cualquier agente (OpenCode u otro) que trabaje en el repositorio. Debe leerse completo antes de tocar código. Las convenciones de código están en `SKILLS.md` y son de obligado cumplimiento.
+Este documento es la fuente de verdad para cualquier agente (OpenCode u otro) que trabaje en el repositorio. Debe leerse completo antes de tocar código. Las convenciones de código están en `SKILLS.md` y las visuales en `UX-UI.md`; ambas son de obligado cumplimiento.
 
 ---
 
@@ -36,20 +36,29 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 
 ## 3. Estado actual
 
-- ✅ Splash screen con glitch retrofuture (3 s)
-- ✅ Pantalla principal rediseñada: header con ⚙️, resumen del día, cards de comidas
+- ✅ Splash screen limpio de 3 s, con letras blancas y sin glitch
+- ✅ Pantalla principal rediseñada: header con fecha centrada y ⚙️, resumen del día, cards de comidas
+- ✅ Cards de comida con dos tamaños fijos (72px vacía / 140px con alimentos), máx. 3 alimentos + "+N más"
+- ✅ Barras de macros con `fill_ratio` (progreso hacia objetivos hardcodeados: 2000 kcal, 120 g P, 250 g C, 70 g G)
 - ✅ Pantalla de Configuración: chips 1-7, campos editables de nombre
-- ✅ Componente reutilizable meal_card.slint
-- ✅ Safe area top y bottom compensados (safe-area-insets de Slint 1.18.1)
-- ✅ Separación de capas: src/domain/state.rs, src/ui/bridge.rs, src/lib.rs mínimo
+- ✅ Componente reutilizable `meal_card.slint`
+- ✅ Safe area top y bottom compensados (`safe-area-insets` de Slint 1.18.1)
+- ✅ Separación de capas: `src/domain/state.rs`, `src/ui/bridge.rs`, `src/lib.rs` mínimo
 - ✅ Nombres por defecto: Comida 1, Comida 2, Comida 3; nuevas: Comida N
 - ✅ Recuperación de nombres editados al reducir y volver a crecer
-- ⏳ Pendiente: persistencia de AppState (hoy se pierde al cerrar la app)
-- ⏳ Pendiente: fecha en la pantalla principal
-- ⏳ Pendiente: objetivos de macros en Configuración
-- ⏳ Pendiente: botón "+" funcional con entrada manual
-- ⏳ Pendiente: integración SQLite (esquema `foods`, `meal_entries`, `goals`)
-- ⏳ Pendiente: catálogo de alimentos (Open Food Facts)
+- ✅ Persistencia en SQLite (`app_state` + `meal_entries`, escritura inmediata en cada cambio)
+- ✅ Fecha activa en el header de la pantalla principal
+- ✅ MealDetailScreen con lista de alimentos, feedback y entrada manual
+- ✅ AddFoodDialog, EditFoodDialog, DeleteConfirm
+- ✅ Motor de reglas Capa 1 OMS/FAO (6 reglas, por comida y por día)
+- ✅ FeedbackList unificado en MainScreen (compact) y MealDetailScreen (completo)
+- ⏳ Pendiente: verificación visual en dispositivo del sizing de cards, persistencia y feedback
+- ⏳ Pendiente: parser determinista FTS5
+- ⏳ Pendiente: perfil de usuario (Capa 2) y metas (Capa 3)
+- ⏳ Pendiente: catálogo Open Food Facts
+- ⏳ Pendiente: SLM (solo si es necesario, como feature opcional)
+- ⏳ Pendiente: README con screenshots + GitHub Release del APK
+- 📌 APK actual: 9.67 MB. Umbral de alarma: 9.5 MB. Si sube, revisar dependencias.
 
 **Antes de decir "funciona", verificar que existe `target/release/apk/fragolina.apk` y que `apksigner verify` devuelve `Verifies`.**
 
@@ -120,44 +129,19 @@ Debe coincidir con min-sdk-version (26 → android26-clang). Configurado en .car
 Si falla con keystore password was incorrect, no se puede recuperar: recrear keystore y actualizar Cargo.toml con sed.
 
 #7. Diseño de UI (referencia)
-7.1 Splash screen
 
-    Duración: 3 segundos exactos (Timer { interval: 3s; }).
-
-    Fondo negro puro (#000000).
-
-    Texto principal: "Fragolina" en fuente monoespaciada, cian neón (#00ffcc).
-
-    Subtítulo: "Tu diario de macros, offline" en #66ffcc, tamaño menor.
-
-    Efecto glitch: animación de opacidad continua con animation-tick().
-
-    Al terminar, transición a la pantalla principal.
-
-7.2 Pantalla principal
-
-    Fondo crema muy claro (#fdf6f0).
-
-    Título "Fragolina" en #2d2d2d, font-weight: 700.
-
-    Selector de comidas: 1 a 7, con botones segmentados (44x44 px).
-
-    Botón principal: "Añadir comida", height: 48px, primary: true.
-
-    Espaciado: padding: 40px, spacing: 24px.
-
-    Estilo: moderno, intuitivo, con jerarquía tipográfica clara.
+Ver UX-UI.md para convenciones visuales, paleta, tipografía, spacing,
+componentes y gotchas de Slint. Este documento es la fuente de verdad.
 
 #8. Roadmap inmediato
 
-1. ✅ Splash screen con glitch retrofuture (completado)
-2. ✅ Pantalla principal con cards de comidas y Configuración (completado)
-3. ⏳ Persistencia de AppState en filesDir (JSON o SQLite)
-4. ⏳ Fecha en pantalla principal
-5. ⏳ Objetivos de macros en Configuración
-6. ⏳ Botón "+" con entrada manual + SQLite
-7. ⏳ Catálogo de alimentos (Open Food Facts empaquetado)
-8. ⏳ README con screenshots + GitHub Release del APK
+1. ✅ Splash + MainScreen + Settings (completado)
+2. ✅ Persistencia SQLite + MealDetailScreen + entrada manual (completado)
+3. ✅ Motor de feedback Capa 1 OMS/FAO (completado)
+4. ⏳ Parser determinista FTS5
+5. ⏳ Perfil de usuario + metas personales
+6. ⏳ Catálogo Open Food Facts
+7. ⏳ SLM (feature opcional)
 
 
 #9. Prohibiciones

@@ -1,8 +1,10 @@
 //MAYUSCULAS// PANTALLA PRINCIPAL: RESUMEN DEL DÍA Y LISTA DE COMIDAS //
 
-import { ListView } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
 import { MacroBar } from "../components/macro_bar.slint";
 import { MealCard } from "../components/meal_card.slint";
+import { FeedbackList } from "../components/feedback_list.slint";
+import { DailyRow, FeedbackRow, Format, MealRow } from "../models.slint";
 
 export component MainScreen inherits Rectangle {
     //MAYUSCULAS// OCUPA TODO EL ESPACIO QUE LE CEDE LA VENTANA //
@@ -12,8 +14,13 @@ export component MainScreen inherits Rectangle {
     //MAYUSCULAS// FONDO CREMA MUY CLARO DEFINIDO EN EL DISEÑO DE UI //
     background: #fdf6f0;
 
-    //MAYUSCULAS// NOMBRES DE LAS COMIDAS CONFIGURADAS PARA EL DÍA //
-    in property <[string]> meal-names;
+    //MAYUSCULAS// FECHA ACTIVA, TOTALES DEL DÍA Y FEEDBACK PUBLICADOS POR RUST //
+    in property <string> date;
+    in property <DailyRow> daily;
+    in property <[FeedbackRow]> daily-feedback;
+
+    //MAYUSCULAS// VISTAS DE TODAS LAS COMIDAS CON SUS ALIMENTOS //
+    in property <[MealRow]> meals;
 
     //MAYUSCULAS// ALTO DEL ÁREA SEGURA SUPERIOR (STATUS BAR, NOTCH) QUE CEDE LA VENTANA //
     in property <length> safe-area-top: 0px;
@@ -21,9 +28,9 @@ export component MainScreen inherits Rectangle {
     //MAYUSCULAS// ALTO DEL ÁREA SEGURA INFERIOR (BARRA DE GESTOS) QUE CEDE LA VENTANA //
     in property <length> safe-area-bottom: 0px;
 
-    //MAYUSCULAS// NAVEGACIÓN A CONFIGURACIÓN Y AÑADIR ALIMENTO A UNA COMIDA //
+    //MAYUSCULAS// NAVEGACIÓN A CONFIGURACIÓN Y AL DETALLE DE UNA COMIDA //
     callback open-settings();
-    callback add-food(int);
+    callback open-meal(int);
 
     VerticalLayout {
         //MAYUSCULAS// BAJA EL CONTENIDO POR DEBAJO DE LA BARRA DE ESTADO DE ANDROID //
@@ -34,13 +41,31 @@ export component MainScreen inherits Rectangle {
         padding-right: 16px;
         spacing: 12px;
 
-        //MAYUSCULAS// CABECERA CON EL ACCESO A CONFIGURACIÓN ALINEADO A LA DERECHA //
+        //MAYUSCULAS// CABECERA CON LA FECHA CENTRADA Y EL ACCESO A CONFIGURACIÓN //
         Rectangle {
             min-height: 56px;
             max-height: 56px;
 
             HorizontalLayout {
-                alignment: end;
+                spacing: 12px;
+
+                //MAYUSCULAS// HUECO SIMÉTRICO AL BOTÓN PARA CENTRAR LA FECHA //
+                Rectangle {
+                    min-width: 40px;
+                    max-width: 40px;
+                    background: transparent;
+                }
+
+                Text {
+                    text: root.date;
+                    font-size: 18px;
+                    font-weight: 700;
+                    color: #2d2d2d;
+                    vertical-alignment: center;
+                    horizontal-alignment: center;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
 
                 //MAYUSCULAS// BOTÓN CIRCULAR CON EL ENGRANAJE DE CONFIGURACIÓN //
                 Rectangle {
@@ -70,53 +95,60 @@ export component MainScreen inherits Rectangle {
             }
         }
 
-        //MAYUSCULAS// RESUMEN DEL DÍA: CALORÍAS Y BARRAS DE MACROS VACÍAS //
+        //MAYUSCULAS// RESUMEN DEL DÍA: CALORÍAS Y MACROS //
         Rectangle {
             border-radius: 16px;
             background: #ffffff;
 
             VerticalLayout {
                 padding: 16px;
-                spacing: 12px;
+                spacing: 10px;
 
-                Text {
-                    text: "0 kcal";
-                    font-size: 32px;
-                    font-weight: 700;
-                    color: #2d2d2d;
+                MacroBar {
+                    label: "Calorías";
+                    value: Format.kcal_pair(root.daily.calories, root.daily.calories-target);
+                    ratio: root.daily.calories-ratio;
                 }
 
                 MacroBar {
                     label: "Proteína";
+                    value: Format.grams_pair(root.daily.protein, root.daily.protein-target);
+                    ratio: root.daily.protein-ratio;
                 }
 
                 MacroBar {
                     label: "Carbos";
+                    value: Format.grams_pair(root.daily.carbs, root.daily.carbs-target);
+                    ratio: root.daily.carbs-ratio;
                 }
 
                 MacroBar {
                     label: "Grasa";
+                    value: Format.grams_pair(root.daily.fat, root.daily.fat-target);
+                    ratio: root.daily.fat-ratio;
                 }
             }
         }
 
-        //MAYUSCULAS// LISTA VERTICAL DESPLAZABLE CON UNA CARD POR COMIDA //
-        ListView {
+        //MAYUSCULAS// FEEDBACK DEL DÍA EN SU PROPIA TARJETA, SEPARADA DEL RESUMEN //
+        if (root.daily-feedback.length > 0) : FeedbackList {
+            messages: root.daily-feedback;
+            compact: true;
+        }
+
+        //MAYUSCULAS// LISTA DESPLAZABLE CON ALTURA VARIABLE SEGÚN LOS ALIMENTOS //
+        ScrollView {
             vertical-stretch: 1;
 
-            for meal-name[index] in root.meal-names : Rectangle {
-                //MAYUSCULAS// EL ALTO INCLUYE EL HUECO DE 12 PX ENTRE CARDS //
-                height: 116px;
-                background: transparent;
+            VerticalLayout {
+                spacing: 12px;
 
-                VerticalLayout {
-                    padding-bottom: 12px;
+                for meal in root.meals : MealCard {
+                    name: meal.name;
+                    foods: meal.foods;
 
-                    MealCard {
-                        name: meal-name;
-                        add-food => {
-                            root.add-food(index);
-                        }
+                    open => {
+                        root.open-meal(meal.index);
                     }
                 }
             }

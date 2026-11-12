@@ -1,0 +1,236 @@
+//MAYUSCULAS// PANTALLA DE DETALLE DE UNA COMIDA: TOTALES, FEEDBACK Y ALIMENTOS //
+
+import { ScrollView } from "std-widgets.slint";
+import { FeedbackList } from "../components/feedback_list.slint";
+import { FoodRow } from "../components/food_row.slint";
+import { Format, MealRow } from "../models.slint";
+
+export component MealDetailScreen inherits Rectangle {
+    //MAYUSCULAS// COMIDA ABIERTA; EL RESTO DE LA UI FILTRA POR ESTE ÍNDICE //
+    in property <int> meal-index: -1;
+
+    //MAYUSCULAS// DATOS PUBLICADOS POR RUST; CADA COMIDA YA TRAE SUS ALIMENTOS Y MENSAJES //
+    in property <[MealRow]> meals;
+
+    //MAYUSCULAS// ALTO DEL ÁREA SEGURA SUPERIOR (STATUS BAR, NOTCH) QUE CEDE LA VENTANA //
+    in property <length> safe-area-top: 0px;
+
+    //MAYUSCULAS// ALTO DEL ÁREA SEGURA INFERIOR (BARRA DE GESTOS) QUE CEDE LA VENTANA //
+    in property <length> safe-area-bottom: 0px;
+
+    //MAYUSCULAS// VOLVER, AÑADIR, EDITAR Y ELIMINAR LLEVAN SIEMPRE EL ÍNDICE DE COMIDA //
+    callback back();
+    callback add-food();
+    callback edit-food(int, int);
+    callback delete-food(int, int);
+
+    width: 100%;
+    height: 100%;
+    background: #fdf6f0;
+
+    VerticalLayout {
+        padding-top: Math.max(16px, root.safe-area-top);
+        padding-bottom: Math.max(16px, root.safe-area-bottom);
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 12px;
+
+        //MAYUSCULAS// CABECERA CON BOTÓN DE VOLVER Y NOMBRE DE LA COMIDA //
+        Rectangle {
+            min-height: 56px;
+            max-height: 56px;
+
+            HorizontalLayout {
+                spacing: 12px;
+
+                Rectangle {
+                    min-width: 40px;
+                    max-width: 40px;
+                    min-height: 40px;
+                    max-height: 40px;
+                    border-radius: 20px;
+                    background: transparent;
+                    border-width: 1px;
+                    border-color: #f5c4c8;
+
+                    Text {
+                        text: "←";
+                        font-size: 20px;
+                        color: #2d2d2d;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    TouchArea {
+                        clicked => {
+                            root.back();
+                        }
+                    }
+                }
+
+                //MAYUSCULAS// NOMBRE DE LA COMIDA ABIERTA, CENTRADO EN LA CABECERA //
+                if (root.meal-index >= 0) : Text {
+                    text: root.meals[root.meal-index].name;
+                    font-size: 20px;
+                    font-weight: 700;
+                    color: #2d2d2d;
+                    vertical-alignment: center;
+                    horizontal-alignment: center;
+                    horizontal-stretch: 1;
+                }
+
+                //MAYUSCULAS// HUECO SIMÉTRICO AL BOTÓN PARA CENTRAR EL NOMBRE //
+                Rectangle {
+                    min-width: 40px;
+                    max-width: 40px;
+                    background: transparent;
+                }
+            }
+        }
+
+        //MAYUSCULAS// CONTENIDO DE LA COMIDA: CALORÍAS, FEEDBACK Y ALIMENTOS //
+        VerticalLayout {
+            vertical-stretch: 1;
+            spacing: 6px;
+
+            //MAYUSCULAS// TARJETA CON LAS CALORÍAS Y LOS MACROS DE LA COMIDA ABIERTA //
+            if (root.meal-index >= 0) : Rectangle {
+                border-radius: 16px;
+                background: #ffffff;
+
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 4px;
+
+                    Text {
+                        text: Format.kcal(root.meals[root.meal-index].calories);
+                        font-size: 28px;
+                        font-weight: 700;
+                        color: #2d2d2d;
+                    }
+
+                    //MAYUSCULAS// ETIQUETA Y VALOR PEGADOS: EL ESPACIO VA EN EL VALOR //
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 0px;
+
+                        Text {
+                            text: "Proteínas:";
+                            font-size: 13px;
+                            font-weight: 700;
+                            color: #2d2d2d;
+                        }
+
+                        Text {
+                            text: " " + Format.grams(root.meals[root.meal-index].protein);
+                            font-size: 13px;
+                            color: #2d2d2d;
+                        }
+                    }
+
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 0px;
+
+                        Text {
+                            text: "Carbohidratos:";
+                            font-size: 13px;
+                            font-weight: 700;
+                            color: #2d2d2d;
+                        }
+
+                        Text {
+                            text: " " + Format.grams(root.meals[root.meal-index].carbs);
+                            font-size: 13px;
+                            color: #2d2d2d;
+                        }
+                    }
+
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 0px;
+
+                        Text {
+                            text: "Grasas:";
+                            font-size: 13px;
+                            font-weight: 700;
+                            color: #2d2d2d;
+                        }
+
+                        Text {
+                            text: " " + Format.grams(root.meals[root.meal-index].fat);
+                            font-size: 13px;
+                            color: #2d2d2d;
+                        }
+                    }
+                }
+            }
+
+            //MAYUSCULAS// FEEDBACK DE LA COMIDA EN SU PROPIA TARJETA, COMPLETO //
+            if (root.meal-index >= 0 && root.meals[root.meal-index].messages.length > 0) : FeedbackList {
+                messages: root.meals[root.meal-index].messages;
+                compact: false;
+            }
+
+            //MAYUSCULAS// LISTA DESPLAZABLE DE ALIMENTOS DE LA COMIDA ABIERTA //
+            ScrollView {
+                vertical-stretch: 1;
+
+                VerticalLayout {
+                    spacing: 6px;
+                    //MAYUSCULAS// DEJA HUECO AL BOTÓN FLOTANTE PARA NO TAPAR LA ÚLTIMA FILA //
+                    padding-bottom: 72px;
+
+                    for entry in root.meals[root.meal-index].entries : Rectangle {
+                        background: transparent;
+
+                        FoodRow {
+                            entry: entry;
+
+                            edit => {
+                                root.edit-food(root.meal-index, entry.id);
+                            }
+
+                            remove => {
+                                root.delete-food(root.meal-index, entry.id);
+                            }
+                        }
+                    }
+
+                    //MAYUSCULAS// ESTADO VACÍO CUANDO LA COMIDA NO TIENE ALIMENTOS //
+                    if (root.meal-index >= 0 && root.meals[root.meal-index].entry-count == 0) : Text {
+                        text: "Sin alimentos. Toca + para añadir.";
+                        font-size: 14px;
+                        color: #6b6b6b;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+
+    //MAYUSCULAS// BOTÓN FLOTANTE PARA AÑADIR UN ALIMENTO A ESTA COMIDA //
+    Rectangle {
+        x: root.width - 72px;
+        y: root.height - 72px - Math.max(16px, root.safe-area-bottom);
+        width: 56px;
+        height: 56px;
+        border-radius: 28px;
+        background: #e85a71;
+
+        Text {
+            text: "+";
+            color: #ffffff;
+            font-size: 28px;
+            font-weight: 700;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        TouchArea {
+            clicked => {
+                root.add-food();
+            }
+        }
+    }
+}

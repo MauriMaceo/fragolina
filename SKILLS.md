@@ -187,3 +187,22 @@ cargo test
 cargo apk2 build --target aarch64-linux-android --release
 
 Si los cuatro pasan, el commit es válido.
+
+---
+
+## 8. Lecciones aprendidas de Slint (obligatorio leer antes de tocar UI)
+
+### 8.1 `HorizontalLayout` con spacing fijo requiere `alignment: start`
+Por defecto, `HorizontalLayout` tiene `alignment: stretch`, que reparte el espacio sobrante entre los ítems. Si se declara `spacing: 2px` pero los ítems no tienen stretch, el spacing real es `2px + espacio_sobrante / num_ítems`. Para spacing fijo real, SIEMPRE poner `alignment: start`.
+
+### 8.2 `visible: false` dentro de `for` no elimina la celda
+En Slint 1.18.1, `visible: false` oculta el elemento pero deja su celda en el layout, ocupando altura y spacing. Para filtrar ítems, iterar solo los visibles (`for i in root.visibles : Element { ... modelo[i] ... }`) o pre-filtrar el modelo en Rust. El `if` a nivel de elemento elimina la celda, pero NO se puede anidar `for … : if … : Element` (el parser exige un elemento tras `for … :`).
+
+### 8.3 Pre-filtrar en Rust para layouts complejos
+Si un `for` filtra por índice y el layout padre tiene múltiples celdas, pre-filtrar el modelo en Rust (como `MealRow.entries` y `MealRow.messages`). Es más robusto y testeable.
+
+### 8.4 Un componente, un estilo
+Si el mismo tipo de UI aparece en dos pantallas (feedback, cards, botones), extraer un componente único. Mantener dos copias garantiza que se desincronicen.
+
+### 8.5 Tests para lógica de UI crítica
+`fill_ratio`, cálculo de totales, filtrado de mensajes: siempre con tests. El bug de huecos invisibles podría haber pasado tests de Rust pero no tests visuales; por eso conviene testear la lógica pura y verificar visualmente lo demás.

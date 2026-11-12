@@ -1,8 +1,12 @@
-//MAYUSCULAS// VENTANA PRINCIPAL: ORQUESTA SPLASH, PANTALLA PRINCIPAL Y CONFIGURACIÓN //
+//MAYUSCULAS// VENTANA PRINCIPAL: ORQUESTA SPLASH, DÍA, DETALLE, CONFIGURACIÓN Y DIÁLOGOS //
 
 import { SplashScreen } from "screens/splash.slint";
 import { MainScreen } from "screens/main_screen.slint";
+import { MealDetailScreen } from "screens/meal_detail.slint";
 import { SettingsScreen } from "screens/settings.slint";
+import { FoodFormDialog } from "components/food_form_dialog.slint";
+import { DeleteConfirm } from "components/delete_confirm.slint";
+import { DailyRow, FeedbackRow, FoodDraft, MealRow } from "models.slint";
 
 export component MainWindow inherits Window {
     title: "Fragolina";
@@ -15,9 +19,37 @@ export component MainWindow inherits Window {
     in-out property <int> meal-count: 3;
     in-out property <[string]> meal-names;
 
-    //MAYUSCULAS// CALLBACKS HACIA RUST PARA RECALCULAR NOMBRES Y GUARDAR CAMBIOS //
+    //MAYUSCULAS// DATOS DEL DÍA PUBLICADOS POR RUST, SIEMPRE CON MEAL-INDEX EXPLÍCITO //
+    in-out property <string> current-date: "";
+    in-out property <[MealRow]> meals;
+    in-out property <DailyRow> daily;
+    in-out property <[FeedbackRow]> daily-feedback;
+
+    //MAYUSCULAS// NAVEGACIÓN: QUÉ COMIDA ESTÁ ABIERTA Y SI EL DETALLE ES VISIBLE //
+    property <bool> meal-open: false;
+    in-out property <int> open-meal-index: -1;
+
+    //MAYUSCULAS// ESTADO DEL FORMULARIO DE ALIMENTO, COMPARTIDO CON RUST //
+    in-out property <bool> food-form-open: false;
+    in-out property <bool> food-form-editing: false;
+    in-out property <int> food-form-meal: -1;
+    in-out property <int> food-form-entry: -1;
+    in-out property <FoodDraft> food-form-draft;
+
+    //MAYUSCULAS// ESTADO DEL MODAL DE CONFIRMACIÓN DE BORRADO //
+    in-out property <bool> delete-open: false;
+    in-out property <string> delete-name: "";
+    in-out property <int> delete-meal: -1;
+    in-out property <int> delete-entry: -1;
+
+    //MAYUSCULAS// CALLBACKS HACIA RUST PARA RECALCULAR, GUARDAR Y BORRAR //
     callback resize-meals(int);
     callback save-settings();
+    callback open-add-food(int);
+    callback open-edit-food(int, int);
+    callback open-delete-confirm(int, int);
+    callback save-food(int, int, FoodDraft);
+    callback delete-food(int, int);
 
     //MAYUSCULAS// VISIBILIDAD DE CADA CAPA DE LA APLICACIÓN //
     property <bool> splash-visible: true;
@@ -27,7 +59,10 @@ export component MainWindow inherits Window {
 
     //MAYUSCULAS// CAPA BASE: PANTALLA PRINCIPAL DEL DÍA //
     main-screen := MainScreen {
-        meal-names: root.meal-names;
+        date: root.current-date;
+        daily: root.daily;
+        daily-feedback: root.daily-feedback;
+        meals: root.meals;
 
         //MAYUSCULAS// CEDE EL ÁREA SEGURA SUPERIOR DEL DISPOSITIVO A LA PANTALLA //
         safe-area-top: root.safe-area-insets.top;
@@ -40,8 +75,38 @@ export component MainWindow inherits Window {
             root.settings-open = true;
         }
 
-        add-food(index) => {
-            //MAYUSCULAS// PENDIENTE: ABRIR LA PANTALLA DE AÑADIR ALIMENTO //
+        open-meal(index) => {
+            root.open-meal-index = index;
+            root.meal-open = true;
+        }
+    }
+
+    //MAYUSCULAS// CAPA DE DETALLE: ALIMENTOS Y FEEDBACK DE UNA SOLA COMIDA //
+    meal-screen := MealDetailScreen {
+        visible: root.meal-open;
+        meal-index: root.open-meal-index;
+        meals: root.meals;
+
+        //MAYUSCULAS// CEDE EL ÁREA SEGURA SUPERIOR DEL DISPOSITIVO A LA PANTALLA //
+        safe-area-top: root.safe-area-insets.top;
+        //MAYUSCULAS// CEDE EL ÁREA SEGURA INFERIOR DEL DISPOSITIVO A LA PANTALLA //
+        safe-area-bottom: root.safe-area-insets.bottom;
+
+        back => {
+            root.meal-open = false;
+            root.open-meal-index = -1;
+        }
+
+        add-food => {
+            root.open-add-food(root.open-meal-index);
+        }
+
+        edit-food(meal, entry) => {
+            root.open-edit-food(meal, entry);
+        }
+
+        delete-food(meal, entry) => {
+            root.open-delete-confirm(meal, entry);
         }
     }
 
@@ -69,6 +134,34 @@ export component MainWindow inherits Window {
         save => {
             root.save-settings();
             root.settings-open = false;
+        }
+    }
+
+    //MAYUSCULAS// DIÁLOGO DE AÑADIR O EDITAR ALIMENTO, CREADO SOLO AL ABRIRSE //
+    if root.food-form-open : FoodFormDialog {
+        editing: root.food-form-editing;
+        draft: root.food-form-draft;
+
+        cancel => {
+            root.food-form-open = false;
+        }
+
+        save(draft) => {
+            root.food-form-draft = draft;
+            root.save-food(root.food-form-meal, root.food-form-entry, draft);
+        }
+    }
+
+    //MAYUSCULAS// MODAL DE CONFIRMACIÓN DE BORRADO, CREADO SOLO AL ABRIRSE //
+    if root.delete-open : DeleteConfirm {
+        name: root.delete-name;
+
+        cancel => {
+            root.delete-open = false;
+        }
+
+        confirm => {
+            root.delete-food(root.delete-meal, root.delete-entry);
         }
     }
 

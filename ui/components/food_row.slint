@@ -1,0 +1,144 @@
+//MAYUSCULAS// FILA DE UN ALIMENTO CON SUS MACROS Y ACCIONES DE EDITAR Y BORRAR //
+
+import { FoodEntryRow, Format } from "../models.slint";
+
+export component FoodRow inherits Rectangle {
+    //MAYUSCULAS// ENTRADA COMPLETA QUE SE MUESTRA EN LA FILA //
+    in property <FoodEntryRow> entry;
+
+    //MAYUSCULAS// ACCIONES QUE ABRE LA PANTALLA DE DETALLE DE LA COMIDA //
+    callback edit();
+    callback remove();
+
+    border-radius: 12px;
+    background: #ffffff;
+
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 8px;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 4px;
+
+            Text {
+                text: root.entry.name;
+                font-size: 15px;
+                font-weight: 600;
+                color: #2d2d2d;
+                overflow: elide;
+            }
+
+            //MAYUSCULAS// MACROS DEL ALIMENTO EN FORMATO HORIZONTAL, SOLO P, C Y G //
+            HorizontalLayout {
+                alignment: start;
+                spacing: 6px;
+
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 0px;
+
+                    Text {
+                        text: "P:";
+                        font-size: 12px;
+                        font-weight: 700;
+                        color: #2d2d2d;
+                    }
+
+                    Text {
+                        text: " " + Format.decimal(root.entry.protein) + "g";
+                        font-size: 12px;
+                        color: #6b6b6b;
+                    }
+                }
+
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 0px;
+
+                    Text {
+                        text: "C:";
+                        font-size: 12px;
+                        font-weight: 700;
+                        color: #2d2d2d;
+                    }
+
+                    Text {
+                        text: " " + Format.decimal(root.entry.carbs) + "g";
+                        font-size: 12px;
+                        color: #6b6b6b;
+                    }
+                }
+
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 0px;
+
+                    Text {
+                        text: "G:";
+                        font-size: 12px;
+                        font-weight: 700;
+                        color: #2d2d2d;
+                    }
+
+                    Text {
+                        text: " " + Format.decimal(root.entry.fat) + "g";
+                        font-size: 12px;
+                        color: #6b6b6b;
+                    }
+                }
+            }
+        }
+
+        //MAYUSCULAS// BOTÓN DE EDITAR EL ALIMENTO CON TEXTO VISIBLE //
+        Rectangle {
+            min-width: 64px;
+            max-width: 64px;
+            min-height: 40px;
+            max-height: 40px;
+            border-radius: 20px;
+            background: #fdf6f0;
+            border-width: 1px;
+            border-color: #f5c4c8;
+
+            Text {
+                text: "Editar";
+                font-size: 12px;
+                font-weight: 600;
+                color: #2d2d2d;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            TouchArea {
+                clicked => {
+                    root.edit();
+                }
+            }
+        }
+
+        //MAYUSCULAS// BOTÓN DE ELIMINAR EL ALIMENTO //
+        Rectangle {
+            min-width: 40px;
+            max-width: 40px;
+            min-height: 40px;
+            max-height: 40px;
+            border-radius: 20px;
+            background: #fdecee;
+
+            Text {
+                text: "−";
+                font-size: 20px;
+                color: #b23a48;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            TouchArea {
+                clicked => {
+                    root.remove();
+                }
+            }
+        }
+    }
+}

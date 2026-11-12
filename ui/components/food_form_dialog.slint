@@ -1,0 +1,208 @@
+//MAYUSCULAS// FORMULARIO MODAL PARA AÑADIR O EDITAR UN ALIMENTO //
+
+import { ScrollView } from "std-widgets.slint";
+import { FoodDraft, Format } from "../models.slint";
+
+//MAYUSCULAS// CAMPO DE TEXTO CON ETIQUETA, REUTILIZADO EN TODOS LOS CAMPOS //
+component FormField inherits VerticalLayout {
+    in property <string> label;
+    in-out property <string> value;
+
+    spacing: 4px;
+
+    Text {
+        text: root.label;
+        font-size: 12px;
+        color: #6b6b6b;
+    }
+
+    Rectangle {
+        border-radius: 8px;
+        background: #ffffff;
+        border-width: 1px;
+        border-color: #f5c4c8;
+        min-height: 40px;
+
+        VerticalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+            alignment: center;
+
+            input := TextInput {
+                text <=> root.value;
+                color: #2d2d2d;
+                font-size: 14px;
+            }
+        }
+    }
+}
+
+export component FoodFormDialog inherits Rectangle {
+    //MAYUSCULAS// MODO EDICIÓN: CAMBIA EL TÍTULO DEL FORMULARIO //
+    in property <bool> editing: false;
+
+    //MAYUSCULAS// DATOS INICIALES QUE ENVÍA RUST AL ABRIR EL FORMULARIO //
+    in-out property <FoodDraft> draft;
+
+    //MAYUSCULAS// TEXTO EDITABLE DE CADA CAMPO, SEPARADO DEL MODELO NUMÉRICO //
+    in-out property <string> name-text;
+    in-out property <string> grams-text;
+    in-out property <string> calories-text;
+    in-out property <string> protein-text;
+    in-out property <string> carbs-text;
+    in-out property <string> fat-text;
+    in-out property <string> sodium-text;
+    in-out property <string> fiber-text;
+
+    //MAYUSCULAS// CANCELAR DESCARTA LOS CAMBIOS Y GUARDAR LOS ENVÍA A RUST //
+    callback cancel();
+    callback save(FoodDraft);
+
+    //MAYUSCULAS// CARGA LOS VALORES DEL BORRADOR AL CREARSE EL DIÁLOGO //
+    init => {
+        self.name-text = root.draft.name;
+        self.grams-text = root.draft.grams > 0 ? Format.decimal(root.draft.grams) : "";
+        self.calories-text = root.draft.calories > 0 ? Format.decimal(root.draft.calories) : "";
+        self.protein-text = root.draft.protein > 0 ? Format.decimal(root.draft.protein) : "";
+        self.carbs-text = root.draft.carbs > 0 ? Format.decimal(root.draft.carbs) : "";
+        self.fat-text = root.draft.fat > 0 ? Format.decimal(root.draft.fat) : "";
+        self.sodium-text = root.draft.sodium > 0 ? Format.decimal(root.draft.sodium) : "";
+        self.fiber-text = root.draft.fiber > 0 ? Format.decimal(root.draft.fiber) : "";
+    }
+
+    width: 100%;
+    height: 100%;
+    background: #00000066;
+
+    //MAYUSCULAS// TARJETA CENTRADA QUE NO DESBORDA LA PANTALLA //
+    Rectangle {
+        width: Math.min(parent.width - 32px, 420px);
+        height: Math.min(parent.height - 32px, 600px);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: 16px;
+        background: #fdf6f0;
+
+        VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
+
+            Text {
+                text: root.editing ? "Editar alimento" : "Añadir alimento";
+                font-size: 18px;
+                font-weight: 700;
+                color: #2d2d2d;
+            }
+
+            ScrollView {
+                vertical-stretch: 1;
+
+                VerticalLayout {
+                    spacing: 8px;
+
+                    FormField {
+                        label: "Nombre";
+                        value <=> root.name-text;
+                    }
+
+                    FormField {
+                        label: "Gramos";
+                        value <=> root.grams-text;
+                    }
+
+                    FormField {
+                        label: "Calorías (kcal)";
+                        value <=> root.calories-text;
+                    }
+
+                    FormField {
+                        label: "Proteína (g)";
+                        value <=> root.protein-text;
+                    }
+
+                    FormField {
+                        label: "Carbohidratos (g)";
+                        value <=> root.carbs-text;
+                    }
+
+                    FormField {
+                        label: "Grasa (g)";
+                        value <=> root.fat-text;
+                    }
+
+                    FormField {
+                        label: "Sodio (mg)";
+                        value <=> root.sodium-text;
+                    }
+
+                    FormField {
+                        label: "Fibra (g)";
+                        value <=> root.fiber-text;
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 12px;
+
+                //MAYUSCULAS// BOTÓN SECUNDARIO QUE CIERRA SIN GUARDAR //
+                Rectangle {
+                    horizontal-stretch: 1;
+                    min-height: 48px;
+                    max-height: 48px;
+                    border-radius: 12px;
+                    background: #ffffff;
+                    border-width: 1px;
+                    border-color: #f5c4c8;
+
+                    Text {
+                        text: "Cancelar";
+                        color: #2d2d2d;
+                        font-size: 16px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    TouchArea {
+                        clicked => {
+                            root.cancel();
+                        }
+                    }
+                }
+
+                //MAYUSCULAS// BOTÓN PRINCIPAL QUE VALIDA Y ENVÍA EL ALIMENTO //
+                Rectangle {
+                    horizontal-stretch: 1;
+                    min-height: 48px;
+                    max-height: 48px;
+                    border-radius: 12px;
+                    background: root.name-text == "" ? #f0b8c0 : #e85a71;
+
+                    Text {
+                        text: "Guardar";
+                        color: #ffffff;
+                        font-size: 16px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    TouchArea {
+                        clicked => {
+                            root.draft.name = root.name-text;
+                            root.draft.grams = root.grams-text.replace-all(",", ".").to-float();
+                            root.draft.calories = root.calories-text.replace-all(",", ".").to-float();
+                            root.draft.protein = root.protein-text.replace-all(",", ".").to-float();
+                            root.draft.carbs = root.carbs-text.replace-all(",", ".").to-float();
+                            root.draft.fat = root.fat-text.replace-all(",", ".").to-float();
+                            root.draft.sodium = root.sodium-text.replace-all(",", ".").to-float();
+                            root.draft.fiber = root.fiber-text.replace-all(",", ".").to-float();
+                            root.save(root.draft);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

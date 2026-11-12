@@ -79,3 +79,20 @@ Comandos útiles de OpenCode
 Regla de oro
 
 Si hay conflicto entre lo que pide el usuario y lo que dice SKILLS.md o AGENTS.md, preguntar antes de actuar. No asumir.
+
+---
+
+## 6. Checklist de UI (obligatorio antes de commitear cambios visuales)
+
+Antes de commitear cualquier cambio de UI, verificar:
+
+- [ ] ¿Hay `visible: false` dentro de `for`? Si sí, iterar solo los visibles o pre-filtrar en Rust.
+- [ ] ¿Hay `HorizontalLayout` con spacing fijo sin `alignment: start`? Si sí, añadirlo.
+- [ ] ¿Se está reutilizando `feedback_list.slint` en ambas pantallas? Si no, unificar.
+- [ ] ¿Las cards de comida tienen solo dos tamaños (vacía / con alimentos)? Si hay un tercero, eliminar.
+- [ ] ¿Se respeta `safe-area-insets.top` y `bottom`? Si no, añadir padding.
+- [ ] ¿Los colores están en la paleta de `UX-UI.md`? Si no, corregir.
+- [ ] ¿Los tamaños de texto siguen la jerarquía de `UX-UI.md`? Si no, corregir.
+- [ ] ¿Se verificó en el dispositivo con 1 comida Y con 3+ comidas? Si no, verificar.
+
+Si alguna casilla no se cumple, corregir antes de commitear.

@@ -1,0 +1,108 @@
+//MAYUSCULAS// ESTRUCTURAS Y FORMATEO COMPARTIDOS ENTRE LA UI Y EL PUENTE DE RUST //
+
+//MAYUSCULAS// UNA ENTRADA DE ALIMENTO YA GUARDADA, CON SU COMIDA Y SU ID //
+export struct FoodEntryRow {
+    id: int,
+    meal-index: int,
+    name: string,
+    grams: float,
+    calories: float,
+    protein: float,
+    carbs: float,
+    fat: float,
+    sodium: float,
+    fiber: float,
+}
+
+//MAYUSCULAS// UN MENSAJE DE FEEDBACK CON SU COMIDA Y SU NIVEL (0, 1, 2) //
+export struct FeedbackRow {
+    meal-index: int,
+    level: int,
+    title: string,
+    detail: string,
+}
+
+//MAYUSCULAS// VISTA COMPLETA DE UNA COMIDA PARA LAS CARDS DE LA PANTALLA PRINCIPAL //
+export struct MealRow {
+    index: int,
+    name: string,
+    //MAYUSCULAS// NOMBRES DE LOS ALIMENTOS DE ESTA COMIDA, EN ORDEN DE REGISTRO //
+    foods: [string],
+    //MAYUSCULAS// ALIMENTOS COMPLETOS DE ESTA COMIDA, YA FILTRADOS DESDE RUST //
+    entries: [FoodEntryRow],
+    //MAYUSCULAS// MENSAJES DE FEEDBACK DE ESTA COMIDA, YA FILTRADOS DESDE RUST //
+    messages: [FeedbackRow],
+    entry-count: int,
+    feedback-count: int,
+    calories: float,
+    protein: float,
+    carbs: float,
+    fat: float,
+    sodium: float,
+    fiber: float,
+    grams: float,
+    overall: int,
+    headline: string,
+    subline: string,
+}
+
+//MAYUSCULAS// TOTALES DEL DÍA, OBJETIVOS Y PROGRESO DE CADA BARRA //
+export struct DailyRow {
+    calories: float,
+    protein: float,
+    carbs: float,
+    fat: float,
+    sodium: float,
+    fiber: float,
+    grams: float,
+    calories-target: float,
+    protein-target: float,
+    carbs-target: float,
+    fat-target: float,
+    calories-ratio: float,
+    protein-ratio: float,
+    carbs-ratio: float,
+    fat-ratio: float,
+    overall: int,
+}
+
+//MAYUSCULAS// DATOS QUE VIAJAN DEL FORMULARIO DE ALIMENTO HACIA RUST //
+export struct FoodDraft {
+    name: string,
+    grams: float,
+    calories: float,
+    protein: float,
+    carbs: float,
+    fat: float,
+    sodium: float,
+    fiber: float,
+}
+
+//MAYUSCULAS// FORMATEO DE NÚMEROS Y COLORES SEGÚN EL NIVEL DE FEEDBACK //
+export global Format {
+    //MAYUSCULAS// CALORÍAS SIN DECIMALES PARA LAS CABECERAS Y LAS CARDS //
+    public pure function kcal(value: float) -> string {
+        return Math.round(value) + " kcal";
+    }
+
+    //MAYUSCULAS// GRAMOS SIN DECIMALES PARA PESOS Y MACROS //
+    public pure function grams(value: float) -> string {
+        return Math.round(value) + " g";
+    }
+
+    //MAYUSCULAS// CONSUMIDO Y OBJETIVO EN GRAMOS, SIEMPRE EN EL MISMO FORMATO //
+    public pure function grams_pair(value: float, target: float) -> string {
+        return Math.round(value) + " / " + Math.round(target) + " g";
+    }
+
+    //MAYUSCULAS// CONSUMIDO Y OBJETIVO EN CALORÍAS, SIEMPRE EN EL MISMO FORMATO //
+    public pure function kcal_pair(value: float, target: float) -> string {
+        return Math.round(value) + " / " + Math.round(target) + " kcal";
+    }
+
+    //MAYUSCULAS// VALOR CON UN ÚNICO DECIMAL CUANDO HACE FALTA PRECISIÓN //
+    public pure function decimal(value: float) -> string {
+        return Math.round(value * 10) / 10;
+    }
+
+}

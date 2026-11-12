@@ -1,28 +1,38 @@
-//MAYUSCULAS// CARD DE UNA COMIDA CON NOMBRE, MACROS Y BOTÓN DE AÑADIR //
+//MAYUSCULAS// CARD DE UNA COMIDA CON DOS ALTURAS FIJAS Y ACCESO AL DETALLE //
 
 export component MealCard inherits Rectangle {
-    //MAYUSCULAS// DATOS DE LA COMIDA; LOS TOTALES SON CERO HASTA TENER ALIMENTOS //
+    //MAYUSCULAS// DATOS DE LA COMIDA PUBLICADOS POR RUST //
     in property <string> name: "";
-    in property <int> calories: 0;
-    in property <float> protein: 0.0;
-    in property <float> carbs: 0.0;
-    in property <float> fat: 0.0;
 
-    //MAYUSCULAS// AVISA DE QUE SE QUIERE AÑADIR UN ALIMENTO A ESTA COMIDA //
-    callback add-food();
+    //MAYUSCULAS// NOMBRES DE TODOS LOS ALIMENTOS DE ESTA COMIDA, EN ORDEN //
+    in property <[string]> foods;
 
-    //MAYUSCULAS// UNA COMIDA SIN ALIMENTOS NO TIENE NINGÚN MACRO REGISTRADO //
-    property <bool> empty: root.calories == 0 && root.protein == 0.0 && root.carbs == 0.0 && root.fat == 0.0;
+    //MAYUSCULAS// ABRE LA PANTALLA DE DETALLE DE ESTA COMIDA //
+    callback open();
+
+    //MAYUSCULAS// SOLO DOS ALTURAS: VACÍA 72PX Y CON ALIMENTOS 140PX //
+    height: root.foods.length == 0 ? 72px : 140px;
+
+    //MAYUSCULAS// NÚMERO DE ALIMENTOS QUE CABEN EN LA ALTURA FIJA //
+    property <int> visible-foods: root.foods.length > 3 ? 3 : root.foods.length;
 
     border-radius: 16px;
     background: #ffffff;
 
+    //MAYUSCULAS// SOMBRA MUY SUTIL PARA DESPEGAR LA CARD DEL FONDO CREMA //
+    drop-shadow-color: #00000008;
+    drop-shadow-blur: 4px;
+    drop-shadow-offset-y: 2px;
+
     VerticalLayout {
         padding: 16px;
-        spacing: 8px;
+        spacing: 4px;
+
+        //MAYUSCULAS// CONTENIDO PEGADO ARRIBA: EL SOBRANTE QUEDA ABAJO //
+        alignment: start;
 
         HorizontalLayout {
-            alignment: space-between;
+            spacing: 8px;
 
             Text {
                 text: root.name;
@@ -30,39 +40,48 @@ export component MealCard inherits Rectangle {
                 font-weight: 600;
                 color: #2d2d2d;
                 vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
             }
 
-            //MAYUSCULAS// BOTÓN CIRCULAR DE AÑADIR; POR AHORA NO TIENE LÓGICA //
-            Rectangle {
-                min-width: 40px;
-                max-width: 40px;
-                min-height: 40px;
-                max-height: 40px;
-                border-radius: 20px;
-                background: #e85a71;
-
-                Text {
-                    text: "+";
-                    color: #ffffff;
-                    font-size: 22px;
-                    font-weight: 700;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-
-                TouchArea {
-                    clicked => {
-                        root.add-food();
-                    }
-                }
+            //MAYUSCULAS// ACCIÓN VISUAL: TODA LA CARD ES TOCABLE //
+            Text {
+                text: "Editar ›";
+                font-size: 14px;
+                font-weight: 600;
+                color: #e85a71;
+                vertical-alignment: center;
             }
         }
 
-        Text {
-            text: root.empty ? "Sin registrar" : root.calories + " kcal · " + root.protein + "g P · " + root.carbs + "g C · " + root.fat + "g G";
+        //MAYUSCULAS// SOLO LOS TRES PRIMEROS ALIMENTOS, SIN CELDAS OCULTAS //
+        for index in root.visible-foods : Text {
+            text: "- " + root.foods[index];
+            font-size: 14px;
+            color: #2d2d2d;
+            overflow: elide;
+        }
+
+        //MAYUSCULAS// ESTADO VACÍO CUANDO LA COMIDA NO TIENE ALIMENTOS //
+        if (root.foods.length == 0) : Text {
+            text: "Sin alimentos";
             font-size: 14px;
             color: #6b6b6b;
-            font-italic: root.empty;
+            font-italic: true;
+        }
+
+        //MAYUSCULAS// AVISO DEL RESTO DE ALIMENTOS QUE NO CABEN EN LA CARD //
+        if (root.foods.length > 3) : Text {
+            text: "+" + (root.foods.length - 3) + " más";
+            font-size: 12px;
+            color: #6b6b6b;
+        }
+    }
+
+    //MAYUSCULAS// TODA LA SUPERFICIE DE LA CARD NAVEGA AL DETALLE //
+    TouchArea {
+        clicked => {
+            root.open();
         }
     }
 }

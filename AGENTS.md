@@ -11,7 +11,7 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 **Filosofía no negociable:**
 - 100% offline. Sin llamadas a red, sin cuentas, sin telemetría.
 - Sin anuncios. Cero SDKs de terceros.
-- Ligera. APK actual: ~7.3 MB. Objetivo: mantener < 10 MB.
+- Ligera. APK actual: ~10.0 MB. Objetivo: no superar los 10 MB.
 - Rust puro. UI, lógica y datos en un solo lenguaje.
 
 **Nombre:** "Fragolina" (diminutivo italiano de fresa). Es intencional: cálido, memorable, sin connotaciones de fitness genérico.
@@ -36,10 +36,12 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 
 ## 3. Estado actual
 
-- ✅ Splash screen limpio de 3 s, con letras blancas y sin glitch
-- ✅ Pantalla principal rediseñada: header con fecha centrada y ⚙️, resumen del día, cards de comidas
+- ✅ Splash screen de 3 s con logo SVG de fresa **estilo sticker** (cuerpo `#e01b2d`, contorno negro fino, borde blanco y 18 semillas dibujadas) a 96px, título "Fragolina" en Press Start 2P 24px `#00ff88` con glow simulado (Text duplicado al 30%) y subtítulo en monospace `#ffffff`; fondo negro y sin glitch
+- ✅ Ícono de launcher Android propio: `res/mipmap-*/ic_launcher.png` (48/72/96/144/192) + foreground adaptativo (108/162/216/324/432) y `res/mipmap-anydpi-v26/ic_launcher.xml` con fondo `#ede4f5`; declarado con `resources = "res"` e `icon = "@mipmap/ic_launcher"`
+- ✅ Pantalla principal: header con spacer izquierdo de 88px (equilibra calendario + ⚙️), fecha larga centrada ("Sábado 14 de noviembre de 2026"), saludo opcional; la fresa ya no aparece en el header; resumen del día y cards de comidas editables solo para hoy
+- ✅ Cards de comida alineadas a la izquierda y a ancho completo del contenedor, con el gutter de la scrollbar intacto
 - ✅ Cards de comida con dos tamaños fijos (72px vacía / 140px con alimentos), máx. 3 alimentos + "+N más"
-- ✅ Barras de macros con `fill_ratio` (progreso hacia objetivos hardcodeados: 2000 kcal, 120 g P, 250 g C, 70 g G)
+- ✅ Barras de macros con `fill_ratio` (progreso hacia metas calculadas desde el perfil: Mifflin-St Jeor)
 - ✅ Pantalla de Configuración: chips 1-7, campos editables de nombre
 - ✅ Componente reutilizable `meal_card.slint`
 - ✅ Safe area top y bottom compensados (`safe-area-insets` de Slint 1.18.1)
@@ -48,17 +50,27 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ✅ Recuperación de nombres editados al reducir y volver a crecer
 - ✅ Persistencia en SQLite (`app_state` + `meal_entries`, escritura inmediata en cada cambio)
 - ✅ Fecha activa en el header de la pantalla principal
+- ✅ Calendario de días pasados (migración v7, `app_state.install_date` con backfill a hoy): cards 88/96 px desde ayer hasta `install_date` o los últimos 90 días, con totales, comidas y alimentos; días sin registros incluidos
+- ✅ DaySummaryScreen de solo lectura: totales del día sin barras ni feedback, cards de comida con sus alimentos y macros, sin botones de edición; conserva las comidas inactivas y oculta las vacías
 - ✅ MealDetailScreen con lista de alimentos, feedback y entrada manual
 - ✅ AddFoodDialog, EditFoodDialog, DeleteConfirm
 - ✅ Motor de reglas Capa 1 OMS/FAO (6 reglas, por comida y por día)
-- ✅ FeedbackList unificado en MainScreen (compact) y MealDetailScreen (completo)
+- ✅ FeedbackList unificado y adaptativo: completo en MainScreen y en MealDetailScreen, sin tope de altura ni scroll interno; 0 mensajes no se renderiza y la altura crece con el contenido
+- ✅ StyledScrollView con barra custom redondeada (6px, radio 3px, #7c5cbf con fade), gutter configurable (16 px por defecto; 24 px en MainScreen, Settings y buscador) + 8 px de padding interno = 32 px en esas tres pantallas
+- ✅ Tema único Morado elegante en `ui/theme.slint`; la columna `app_state.theme` se conserva con `DEFAULT 1` pero ya no se lee ni se escribe
+- ✅ Catálogo de 375 alimentos con columna `source` (BEDCA 150 / USDA 135 / manual 90) y búsqueda predictiva (sin acentos ni mayúsculas), 3 tipos de porción (`grams`/`unit`/`size`) y 93 variantes de tamaño
+- ✅ Vista previa en vivo de la porción en FoodSearchDialog ("15 g → 133 kcal · 0 P · 0 C · 15 G") calculada en Rust y validación inline de la cantidad
+- ✅ Eliminación lógica de alimentos del catálogo (`is_active`, migración v5) con long-press + confirmación; los históricos de `meal_entries` no se tocan
+- ✅ Entrada manual accesible como "Crear alimento personalizado" al final del buscador
+- ⚠️ Deuda técnica: `detached_names` se sobrescribe en cada reducción; reducir dos veces puede perder nombres históricos (fallback "Comida N"). No tocar por ahora.
 - ⏳ Pendiente: verificación visual en dispositivo del sizing de cards, persistencia y feedback
 - ⏳ Pendiente: parser determinista FTS5
-- ⏳ Pendiente: perfil de usuario (Capa 2) y metas (Capa 3)
-- ⏳ Pendiente: catálogo Open Food Facts
+- ✅ Perfil de usuario (Capa 2) y metas personalizadas (Capa 3) con cálculo en vivo y guardado automático
+- ✅ Nombre opcional del usuario (migración v6, columna `user_profile.name`): campo en Settings y saludo "Hola, {nombre}" bajo la fecha solo si no está vacío
+- ⏳ Pendiente: base de datos de alimentos con licencia libre, orientada al mercado mexicano
 - ⏳ Pendiente: SLM (solo si es necesario, como feature opcional)
-- ⏳ Pendiente: README con screenshots + GitHub Release del APK
-- 📌 APK actual: 9.67 MB. Umbral de alarma: 9.5 MB. Si sube, revisar dependencias.
+- ⏳ Pendiente: capturas y GitHub Release del APK
+- 📌 APK actual: 9.01 MB (9.008.532 bytes). Bajó desde 10.24 MB al quitar los símbolos (`strip = "strip"` en `package.metadata.android`) y activar `lto = "fat"` + `codegen-units = 1`. Umbral de alarma: 9.5 MB (por debajo). Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
 
 **Antes de decir "funciona", verificar que existe `target/release/apk/fragolina.apk` y que `apksigner verify` devuelve `Verifies`.**
 
@@ -66,44 +78,72 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 
 ## 4. Estructura del proyecto
 
+```text
 fragolina/
-├── Cargo.toml # Dependencias + config Android + signing
-├── Cargo.lock # Versiones exactas (SÍ se commitea)
-├── build.rs # Compila ui/main.slint a Rust
+├── Cargo.toml            # Dependencias + config Android (sin credenciales)
+├── Cargo.lock            # Versiones exactas (SÍ se commitea)
+├── build.rs              # Compila ui/main.slint a Rust
+├── README.md             # Cara pública del proyecto
+├── LICENSE               # Licencia del código
 ├── .cargo/
-│ └── config.toml # Linker + env vars para cargo
-├── .gitignore # /target, *.apk, *.so
-├── AGENTS.md # Este documento
-├── SKILLS.md # Convenciones de código
+│   └── config.toml       # Linker + env vars para cargo
+├── .gitignore            # /target, *.apk, *.so, *.jks, signing.env
+├── scripts/
+│   └── build-release.sh  # Build firmado; lee ~/.config/fragolina/signing.env
+├── AGENTS.md             # Este documento
+├── SKILLS.md             # Convenciones de código
+├── UX-UI.md              # Convenciones visuales
 ├── src/
-│ ├── lib.rs # Entry point android_main
-│ ├── domain/ # Lógica pura (futuro)
-│ ├── data/ # SQLite (futuro)
-│ └── ui/ # Puente Slint (futuro)
+│   ├── lib.rs            # Entry point android_main
+│   ├── domain/           # Estado, modelos, fechas, feedback y objetivos
+│   ├── data/             # SQLite: db.rs, repositories.rs, catalog.rs, seed_foods.sql
+│   └── ui/               # bridge.rs: puente entre Slint y el dominio
+├── res/                  # Recursos Android del launcher
+│   ├── values/colors.xml # ic_launcher_background = #ede4f5
+│   ├── mipmap-*/ic_launcher.png            # Icono legacy 48/72/96/144/192 px
+│   ├── mipmap-*/ic_launcher_foreground.png # Capa frontal adaptativa 108/162/216/324/432 px
+│   └── mipmap-anydpi-v26/ic_launcher.xml   # Adaptive icon (API 26+)
 └── ui/
-├── main.slint # Ventana y transiciones
-├── screens/
-│ ├── splash.slint
-│ └── main_screen.slint
-└── components/
-text
+    ├── main.slint        # Ventana, diálogos y transiciones
+    ├── theme.slint       # Paleta única Morado elegante
+    ├── models.slint      # Structs compartidos (entradas, comidas, catálogo)
+    ├── screens/
+    │   ├── splash.slint
+    │   ├── main_screen.slint
+    │   ├── calendar_screen.slint     # Días pasados con totales
+    │   ├── day_summary_screen.slint  # Resumen read-only de un día
+    │   ├── meal_detail.slint
+    │   └── settings.slint
+    ├── assets/
+    │   └── strawberry.svg # Logo sticker de la fresa (256×256: contorno, borde blanco y semillas)
+    ├── fonts/
+    │   ├── PressStart2P-Regular.ttf # Fuente retro embebida (OFL)
+    │   └── OFL.txt
+    └── components/
+        ├── food_search_dialog.slint  # Búsqueda predictiva + porción
+        ├── food_form_dialog.slint    # Alta/edición manual
+        ├── styled_scrollbar.slint
+        └── ... # Cards, barras, feedback, botones y confirmación
+```
 
 
 ---
 
 ## 5. Comandos de build
 
-# Desarrollo en escritorio (ciclo rápido)
-cargo run
-
+```bash
 # Build Android release (genera APK firmado)
-cargo apk2 build --target aarch64-linux-android --release
+# Las credenciales se cargan desde ~/.config/fragolina/signing.env
+./scripts/build-release.sh
 
-# Instalar y lanzar en dispositivo
+# Instalar y lanzar en dispositivo (build de depuración, keystore del NDK)
 cargo apk2 run --target aarch64-linux-android --release
 
 # Verificar APK
 $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose target/release/apk/fragolina.apk
+```
+
+No existe `cargo run`: el crate es solo `cdylib` y no hay binario de escritorio.
 
 #6. Trampas conocidas (no repetir)
 6.1 Edición de archivos de configuración
@@ -126,22 +166,30 @@ Debe ir bajo [package.metadata.android.application].
 Debe coincidir con min-sdk-version (26 → android26-clang). Configurado en .cargo/config.toml.
 6.7 Contraseña del keystore
 
-Si falla con keystore password was incorrect, no se puede recuperar: recrear keystore y actualizar Cargo.toml con sed.
+El keystore y su contraseña NO se versionan. `cargo-apk2` los lee de `CARGO_APK_RELEASE_KEYSTORE` y `CARGO_APK_RELEASE_KEYSTORE_PASSWORD`; `scripts/build-release.sh` las carga desde `~/.config/fragolina/signing.env` (chmod 600). Si falla con keystore password was incorrect, no se puede recuperar: recrear keystore y actualizar ese archivo privado.
 
 #7. Diseño de UI (referencia)
 
 Ver UX-UI.md para convenciones visuales, paleta, tipografía, spacing,
 componentes y gotchas de Slint. Este documento es la fuente de verdad.
 
+- Scrollbar: ver sección "Scrollbar" en UX-UI.md. Componente único `StyledScrollView`.
+
 #8. Roadmap inmediato
 
 1. ✅ Splash + MainScreen + Settings (completado)
 2. ✅ Persistencia SQLite + MealDetailScreen + entrada manual (completado)
 3. ✅ Motor de feedback Capa 1 OMS/FAO (completado)
-4. ⏳ Parser determinista FTS5
-5. ⏳ Perfil de usuario + metas personales
-6. ⏳ Catálogo Open Food Facts
-7. ⏳ SLM (feature opcional)
+4. ✅ Perfil de usuario + metas personales (completado)
+5. ✅ Catálogo de 375 alimentos + búsqueda predictiva (completado)
+6. ⏳ Base de datos de alimentos con licencia libre, orientada al mercado mexicano
+7. ⏳ Parser determinista FTS5
+8. ⏳ Capturas y primer release público del APK
+9. ⏳ SLM (feature opcional)
+
+La app está enfocada al mercado mexicano. La base de datos actual es una semilla
+derivada de BEDCA/USDA y debe sustituirse por una fuente con licencia libre
+explícita antes de distribuir el catálogo como parte del proyecto.
 
 
 #9. Prohibiciones
@@ -161,6 +209,7 @@ componentes y gotchas de Slint. Este documento es la fuente de verdad.
     ❌ Cambiar versiones de crates sin verificar en crates.io.
 
     ❌ Commitear target/, *.apk, *.jks, *.so.
+    ❌ Commitear contraseñas, keystores o rutas de firma: van en ~/.config/fragolina/signing.env.
 
 # 10. Cómo debe trabajar un agente
 

@@ -206,3 +206,12 @@ Si el mismo tipo de UI aparece en dos pantallas (feedback, cards, botones), extr
 
 ### 8.5 Tests para lógica de UI crítica
 `fill_ratio`, cálculo de totales, filtrado de mensajes: siempre con tests. El bug de huecos invisibles podría haber pasado tests de Rust pero no tests visuales; por eso conviene testear la lógica pura y verificar visualmente lo demás.
+
+### 8.6 Scrollbar custom
+`ScrollView` en Slint 1.18.1 no expone propiedades para personalizar la scrollbar (radio, color, ancho): la barra nativa es privada del estilo. Para estética propia, usar `StyledScrollView` (`ui/components/styled_scrollbar.slint`), que envuelve el `ScrollView` nativo con ambas políticas en `always-off` y dibuja una barra custom superpuesta. Aplicar SIEMPRE `StyledScrollView`, nunca `ScrollView` directo.
+
+Notas de implementación del componente:
+- `@children` solo puede aparecer una vez por componente: va únicamente dentro del `ScrollView` interno.
+- Los `Timer` se identifican con `nombre := Timer { ... }`; `id: nombre;` no compila.
+- El `TouchArea` de arrastre cubre todo el track (20px de ancho): dentro de sus límites recibe los movimientos con el botón pulsado; fuera de ellos deja de recibirlos.
+- El signo del arrastre es `start-content - delta * (maximum / (track - handle))`: restar, porque `content-y` es negativo y arrastrar hacia abajo debe aumentar `-content-y`.

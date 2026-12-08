@@ -93,6 +93,7 @@ Antes de commitear cualquier cambio de UI, verificar:
 - [ ] ¿Se respeta `safe-area-insets.top` y `bottom`? Si no, añadir padding.
 - [ ] ¿Los colores están en la paleta de `UX-UI.md`? Si no, corregir.
 - [ ] ¿Los tamaños de texto siguen la jerarquía de `UX-UI.md`? Si no, corregir.
+- [ ] ¿Se usa `StyledScrollView` en todos los scrolls? Si hay `ScrollView` directo, migrar.
 - [ ] ¿Se verificó en el dispositivo con 1 comida Y con 3+ comidas? Si no, verificar.
 
 Si alguna casilla no se cumple, corregir antes de commitear.

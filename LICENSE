@@ -1,0 +1,15 @@
+Copyright (c) 2026 Mauricio. Todos los derechos reservados.
+
+Este repositorio se publica para consulta y uso personal. No se concede por el
+momento ninguna licencia de uso, copia, modificación ni distribución del código
+fuente ni de los binarios.
+
+Quedan fuera de esta nota los recursos de terceros, que conservan sus propias
+licencias:
+
+- Press Start 2P (ui/fonts/PressStart2P-Regular.ttf): SIL Open Font License 1.1,
+  incluida en ui/fonts/OFL.txt.
+- Slint, rusqlite y el resto de dependencias: sus licencias respectivas.
+
+La licencia del proyecto puede cambiar en el futuro; si eso ocurre, quedará
+reflejada en este archivo y en el historial de git.

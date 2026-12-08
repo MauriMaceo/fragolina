@@ -1,6 +1,8 @@
 //MAYUSCULAS// PANTALLA PRINCIPAL: RESUMEN DEL DÍA Y LISTA DE COMIDAS //
 
-import { ScrollView } from "std-widgets.slint";
+import { Palette } from "../theme.slint";
+
+import { StyledScrollView } from "../components/styled_scrollbar.slint";
 import { MacroBar } from "../components/macro_bar.slint";
 import { MealCard } from "../components/meal_card.slint";
 import { FeedbackList } from "../components/feedback_list.slint";
@@ -12,7 +14,7 @@ export component MainScreen inherits Rectangle {
     height: 100%;
 
     //MAYUSCULAS// FONDO CREMA MUY CLARO DEFINIDO EN EL DISEÑO DE UI //
-    background: #fdf6f0;
+    background: Palette.bg-app;
 
     //MAYUSCULAS// FECHA ACTIVA, TOTALES DEL DÍA Y FEEDBACK PUBLICADOS POR RUST //
     in property <string> date;
@@ -22,13 +24,17 @@ export component MainScreen inherits Rectangle {
     //MAYUSCULAS// VISTAS DE TODAS LAS COMIDAS CON SUS ALIMENTOS //
     in property <[MealRow]> meals;
 
+    //MAYUSCULAS// NOMBRE OPCIONAL DEL USUARIO PARA EL SALUDO DE LA CABECERA //
+    in property <string> user-name: "";
+
     //MAYUSCULAS// ALTO DEL ÁREA SEGURA SUPERIOR (STATUS BAR, NOTCH) QUE CEDE LA VENTANA //
     in property <length> safe-area-top: 0px;
 
     //MAYUSCULAS// ALTO DEL ÁREA SEGURA INFERIOR (BARRA DE GESTOS) QUE CEDE LA VENTANA //
     in property <length> safe-area-bottom: 0px;
 
-    //MAYUSCULAS// NAVEGACIÓN A CONFIGURACIÓN Y AL DETALLE DE UNA COMIDA //
+    //MAYUSCULAS// NAVEGACIÓN A CALENDARIO, CONFIGURACIÓN Y AL DETALLE DE UNA COMIDA //
+    callback open-calendar();
     callback open-settings();
     callback open-meal(int);
 
@@ -41,30 +47,104 @@ export component MainScreen inherits Rectangle {
         padding-right: 16px;
         spacing: 12px;
 
-        //MAYUSCULAS// CABECERA CON LA FECHA CENTRADA Y EL ACCESO A CONFIGURACIÓN //
+        //MAYUSCULAS// CABECERA: FECHA LARGA CENTRADA, CALENDARIO Y CONFIGURACIÓN //
         Rectangle {
-            min-height: 56px;
-            max-height: 56px;
+            //MAYUSCULAS// CRECE SOLO LO NECESARIO; LA FECHA PUEDE OCUPAR DOS LÍNEAS //
+            min-height: root.user-name == "" ? 56px : 64px;
 
             HorizontalLayout {
-                spacing: 12px;
+                spacing: 8px;
 
-                //MAYUSCULAS// HUECO SIMÉTRICO AL BOTÓN PARA CENTRAR LA FECHA //
+                //MAYUSCULAS// SLOT IZQUIERDO VACÍO DE 88PX: IGUALA EL BLOQUE DERECHO (2 BOTONES DE 40 + 8) //
+                //MAYUSCULAS// ASÍ LA FECHA QUEDA EN EL CENTRO REAL DE LA PANTALLA, NO DESPLAZADA //
                 Rectangle {
-                    min-width: 40px;
-                    max-width: 40px;
+                    min-width: 88px;
+                    max-width: 88px;
+                    min-height: 40px;
+                    max-height: 40px;
                     background: transparent;
                 }
 
-                Text {
-                    text: root.date;
-                    font-size: 18px;
-                    font-weight: 700;
-                    color: #2d2d2d;
-                    vertical-alignment: center;
-                    horizontal-alignment: center;
+                VerticalLayout {
                     horizontal-stretch: 1;
-                    overflow: elide;
+                    spacing: 2px;
+                    alignment: center;
+
+                    Text {
+                        text: root.date;
+                        font-size: 14px;
+                        font-weight: 700;
+                        color: Palette.text-primary;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+
+                    //MAYUSCULAS// SALUDO PEQUEÑO DEBAJO DE LA FECHA, SOLO SI HAY NOMBRE //
+                    if root.user-name != "" : Text {
+                        text: "Hola, " + root.user-name;
+                        font-size: 12px;
+                        color: Palette.text-secondary;
+                        horizontal-alignment: center;
+                        overflow: elide;
+                    }
+                }
+
+                //MAYUSCULAS// BOTÓN DE CALENDARIO DIBUJADO CON RECTÁNGULOS, SIN EMOJI //
+                Rectangle {
+                    min-width: 40px;
+                    max-width: 40px;
+                    min-height: 40px;
+                    max-height: 40px;
+                    border-radius: 20px;
+                    background: transparent;
+                    border-width: 1px;
+                    border-color: Palette.accent-soft;
+
+                    //MAYUSCULAS// HOJA DEL CALENDARIO CON BORDE Y CABECERA RELLENA //
+                    Rectangle {
+                        x: (parent.width - 18px) / 2;
+                        y: (parent.height - 18px) / 2;
+                        width: 18px;
+                        height: 18px;
+                        border-radius: 3px;
+                        background: transparent;
+                        border-width: 1.5px;
+                        border-color: Palette.text-primary;
+
+                        Rectangle {
+                            x: 2px;
+                            y: 2px;
+                            width: parent.width - 4px;
+                            height: 4px;
+                            border-radius: 1px;
+                            background: Palette.text-primary;
+                        }
+                    }
+
+                    //MAYUSCULAS// DOS ARGOLLAS QUE SOBRESALEN POR ENCIMA DE LA HOJA //
+                    Rectangle {
+                        x: (parent.width - 12px) / 2;
+                        y: (parent.height - 24px) / 2;
+                        width: 3px;
+                        height: 6px;
+                        border-radius: 1.5px;
+                        background: Palette.text-primary;
+                    }
+
+                    Rectangle {
+                        x: (parent.width + 2px) / 2;
+                        y: (parent.height - 24px) / 2;
+                        width: 3px;
+                        height: 6px;
+                        border-radius: 1.5px;
+                        background: Palette.text-primary;
+                    }
+
+                    TouchArea {
+                        clicked => {
+                            root.open-calendar();
+                        }
+                    }
                 }
 
                 //MAYUSCULAS// BOTÓN CIRCULAR CON EL ENGRANAJE DE CONFIGURACIÓN //
@@ -76,12 +156,12 @@ export component MainScreen inherits Rectangle {
                     border-radius: 20px;
                     background: transparent;
                     border-width: 1px;
-                    border-color: #f5c4c8;
+                    border-color: Palette.accent-soft;
 
                     Text {
                         text: "⚙";
                         font-size: 18px;
-                        color: #2d2d2d;
+                        color: Palette.text-primary;
                         horizontal-alignment: center;
                         vertical-alignment: center;
                     }
@@ -98,7 +178,7 @@ export component MainScreen inherits Rectangle {
         //MAYUSCULAS// RESUMEN DEL DÍA: CALORÍAS Y MACROS //
         Rectangle {
             border-radius: 16px;
-            background: #ffffff;
+            background: Palette.bg-card;
 
             VerticalLayout {
                 padding: 16px;
@@ -130,18 +210,25 @@ export component MainScreen inherits Rectangle {
             }
         }
 
-        //MAYUSCULAS// FEEDBACK DEL DÍA EN SU PROPIA TARJETA, SEPARADA DEL RESUMEN //
+        //MAYUSCULAS// FEEDBACK DEL DÍA COMPLETO Y ADAPTATIVO, SIN TOPE DE ALTURA //
         if (root.daily-feedback.length > 0) : FeedbackList {
             messages: root.daily-feedback;
-            compact: true;
+            compact: false;
         }
 
         //MAYUSCULAS// LISTA DESPLAZABLE CON ALTURA VARIABLE SEGÚN LOS ALIMENTOS //
-        ScrollView {
+        StyledScrollView {
             vertical-stretch: 1;
+            //MAYUSCULAS// GUTTER AMPLIADO: 24PX MÁS 8PX DE CONTENIDO SEPARAN LAS CARDS DE LA BARRA //
+            gutter: 24px;
 
             VerticalLayout {
+                //MAYUSCULAS// ANCHO COMPLETO Y ALINEACIÓN AL INICIO: CARDS PEGADAS A LA IZQUIERDA //
+                width: 100%;
                 spacing: 12px;
+                alignment: start;
+                //MAYUSCULAS// SEPARA LAS CARDS DEL GUTTER DE LA BARRA DE SCROLL //
+                padding-right: 8px;
 
                 for meal in root.meals : MealCard {
                     name: meal.name;

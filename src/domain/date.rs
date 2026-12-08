@@ -18,6 +18,25 @@ const WEEKDAYS: [&str; 7] = [
     "Sábado",
 ];
 
+//MAYUSCULAS// ABREVIATURAS DE LOS DÍAS PARA LAS CARDS DEL CALENDARIO, EMPEZANDO EN DOMINGO //
+const WEEKDAYS_SHORT: [&str; 7] = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+
+//MAYUSCULAS// NOMBRES COMPLETOS DE LOS MESES EN ESPAÑOL //
+const MONTHS_LONG: [&str; 12] = [
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+];
+
 //MAYUSCULAS// DÍAS COMPLETOS TRANSCURRIDOS DESDE EL 1 DE ENERO DE 1970 (UTC) //
 pub fn days_since_epoch() -> i64 {
     match SystemTime::now().duration_since(UNIX_EPOCH) {
@@ -44,6 +63,80 @@ pub fn display_from_iso(iso: &str) -> String {
     }
 }
 
+//MAYUSCULAS// FECHA CORTA PARA LAS CARDS Y CABECERAS: "Vie 14 nov" SIN AÑO //
+pub fn short_display_from_iso(iso: &str) -> String {
+    match iso_to_days(iso) {
+        Some(days) => {
+            let (_, month, day) = civil_from_days(days);
+            format!(
+                "{} {day} {}",
+                short_weekday_from_days(days),
+                month_name(month)
+            )
+        }
+        None => iso.to_string(),
+    }
+}
+
+//MAYUSCULAS// FECHA LARGA PARA LA CABECERA: "Viernes 14 de noviembre de 2026" //
+pub fn long_display_from_iso(iso: &str) -> String {
+    match iso_to_days(iso) {
+        Some(days) => {
+            let (year, month, day) = civil_from_days(days);
+            format!(
+                "{} {day} de {} de {year}",
+                weekday_name(days),
+                long_month_name(month)
+            )
+        }
+        None => iso.to_string(),
+    }
+}
+
+//MAYUSCULAS// SUMA O RESTA DÍAS A UNA FECHA ISO; SI ES INVÁLIDA LA DEVUELVE TAL CUAL //
+pub fn add_days(iso: &str, delta: i32) -> String {
+    match iso_to_days(iso) {
+        Some(days) => iso_from_days(days + i64::from(delta)),
+        None => iso.to_string(),
+    }
+}
+
+//MAYUSCULAS// TODOS LOS DÍAS ISO ENTRE DOS FECHAS: INICIO INCLUIDO Y FIN EXCLUIDO //
+pub fn dates_between(start: &str, end_exclusive: &str) -> Vec<String> {
+    let (Some(start_days), Some(end_days)) = (iso_to_days(start), iso_to_days(end_exclusive))
+    else {
+        return Vec::new();
+    };
+
+    if start_days >= end_days {
+        return Vec::new();
+    }
+
+    (start_days..end_days).map(iso_from_days).collect()
+}
+
+//MAYUSCULAS// NOMBRE CORTO DEL DÍA A PARTIR DE LOS DÍAS DESDE EPOCH //
+fn short_weekday_from_days(days: i64) -> &'static str {
+    let index = (days + 4).rem_euclid(7) as usize;
+    WEEKDAYS_SHORT.get(index).copied().unwrap_or("")
+}
+
+//MAYUSCULAS// NOMBRE ABREVIADO DEL MES (1 = ENERO) //
+fn month_name(month: u32) -> &'static str {
+    MONTHS
+        .get((month as usize).saturating_sub(1))
+        .copied()
+        .unwrap_or("")
+}
+
+//MAYUSCULAS// NOMBRE COMPLETO DEL MES (1 = ENERO) //
+fn long_month_name(month: u32) -> &'static str {
+    MONTHS_LONG
+        .get((month as usize).saturating_sub(1))
+        .copied()
+        .unwrap_or("")
+}
+
 //MAYUSCULAS// CONVIERTE DÍAS DESDE EPOCH A UNA FECHA ISO "AAAA-MM-DD" //
 pub fn iso_from_days(days: i64) -> String {
     let (year, month, day) = civil_from_days(days);
@@ -53,11 +146,7 @@ pub fn iso_from_days(days: i64) -> String {
 //MAYUSCULAS// FECHA LEGIBLE A PARTIR DE LOS DÍAS DESDE EPOCH //
 pub fn display_from_days(days: i64) -> String {
     let (year, month, day) = civil_from_days(days);
-    let month_name = MONTHS
-        .get((month as usize).saturating_sub(1))
-        .copied()
-        .unwrap_or("");
-    format!("{} {day} {month_name} {year}", weekday_name(days))
+    format!("{} {day} {} {year}", weekday_name(days), month_name(month))
 }
 
 //MAYUSCULAS// AÑO, MES Y DÍA A PARTIR DE LOS DÍAS DESDE EPOCH (ALGORITMO DE HINNANT) //
@@ -165,5 +254,79 @@ mod tests {
     fn iso_invalida_no_revienta() {
         assert_eq!(iso_to_days("no-es-fecha"), None);
         assert_eq!(iso_to_days("2024-13-01"), None);
+    }
+
+    #[test]
+    fn sumar_y_restar_dias_cruza_meses_y_anos() {
+        assert_eq!(add_days("2024-02-28", 1), "2024-02-29");
+        assert_eq!(add_days("2024-02-29", 1), "2024-03-01");
+        assert_eq!(add_days("2024-12-31", 1), "2025-01-01");
+        assert_eq!(add_days("2025-01-01", -1), "2024-12-31");
+        assert_eq!(add_days("2024-03-31", -31), "2024-02-29");
+        assert_eq!(add_days("no-es-fecha", 1), "no-es-fecha");
+    }
+
+    #[test]
+    fn los_dias_entre_dos_fechas_incluyen_el_inicio_y_excluyen_el_fin() {
+        assert_eq!(
+            dates_between("2024-01-30", "2024-02-02"),
+            ["2024-01-30", "2024-01-31", "2024-02-01"]
+        );
+        assert_eq!(
+            dates_between("2024-12-30", "2025-01-02"),
+            ["2024-12-30", "2024-12-31", "2025-01-01"]
+        );
+    }
+
+    #[test]
+    fn los_dias_entre_fechas_cruzan_meses_y_anos_completos() {
+        let days = dates_between("2024-02-28", "2024-03-02");
+        assert_eq!(days, ["2024-02-28", "2024-02-29", "2024-03-01"]);
+
+        let year = dates_between("2024-12-01", "2025-01-01");
+        assert_eq!(year.len(), 31);
+        assert_eq!(year.first().map(String::as_str), Some("2024-12-01"));
+        assert_eq!(year.last().map(String::as_str), Some("2024-12-31"));
+    }
+
+    #[test]
+    fn un_rango_vacio_o_invalido_no_devuelve_dias() {
+        assert!(dates_between("2026-11-14", "2026-11-14").is_empty());
+        assert!(dates_between("2026-11-15", "2026-11-14").is_empty());
+        assert!(dates_between("no-es-fecha", "2026-11-14").is_empty());
+    }
+
+    #[test]
+    fn la_cabecera_corta_muestra_dia_numero_y_mes() {
+        assert_eq!(short_display_from_iso("2026-11-14"), "Sáb 14 nov");
+        assert_eq!(short_display_from_iso("2024-02-29"), "Jue 29 feb");
+        assert_eq!(short_display_from_iso("1970-01-01"), "Jue 1 ene");
+        assert_eq!(short_display_from_iso("no-es-fecha"), "no-es-fecha");
+    }
+
+    #[test]
+    fn la_fecha_larga_incluye_dia_semana_mes_completo_y_ano() {
+        assert_eq!(
+            long_display_from_iso("2026-11-13"),
+            "Viernes 13 de noviembre de 2026"
+        );
+        assert_eq!(
+            long_display_from_iso("2026-11-14"),
+            "Sábado 14 de noviembre de 2026"
+        );
+        assert_eq!(
+            long_display_from_iso("2024-02-29"),
+            "Jueves 29 de febrero de 2024"
+        );
+        assert_eq!(
+            long_display_from_iso("2024-01-01"),
+            "Lunes 1 de enero de 2024"
+        );
+    }
+
+    #[test]
+    fn una_fecha_larga_invalida_se_devuelve_tal_cual() {
+        assert_eq!(long_display_from_iso("no-es-fecha"), "no-es-fecha");
+        assert_eq!(long_display_from_iso("2024-13-01"), "2024-13-01");
     }
 }

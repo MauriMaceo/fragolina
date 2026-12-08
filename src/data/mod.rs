@@ -1,5 +1,6 @@
 //MAYUSCULAS// CAPA DE DATOS: SQLITE Y REPOSITORIOS //
 
+pub mod catalog;
 pub mod db;
 pub mod json;
 pub mod repositories;

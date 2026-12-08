@@ -22,6 +22,32 @@ export struct FeedbackRow {
     detail: string,
 }
 
+//MAYUSCULAS// CARD DE UN DÍA PASADO EN EL CALENDARIO, YA FORMATEADA EN RUST //
+export struct DayCardRow {
+    date: string,
+    label: string,
+    //MAYUSCULAS// TEXTO YA FORMATEADO: "1,240 kcal · 75 P · 90 C · 45 G" //
+    totals: string,
+    //MAYUSCULAS// TEXTO YA FORMATEADO: "3 comidas · 8 alimentos" //
+    counts: string,
+    has-entries: bool,
+}
+
+//MAYUSCULAS// TOTALES DEL DÍA EN EL RESUMEN DE SOLO LECTURA //
+export struct SummaryDayRow {
+    calories: string,
+    protein: string,
+    carbs: string,
+    fat: string,
+}
+
+//MAYUSCULAS// COMIDA DE UN DÍA PASADO CON SUS ALIMENTOS Y TOTALES, SIN EDICIÓN //
+export struct SummaryMealRow {
+    name: string,
+    foods: [string],
+    totals: string,
+}
+
 //MAYUSCULAS// VISTA COMPLETA DE UNA COMIDA PARA LAS CARDS DE LA PANTALLA PRINCIPAL //
 export struct MealRow {
     index: int,
@@ -64,6 +90,39 @@ export struct DailyRow {
     carbs-ratio: float,
     fat-ratio: float,
     overall: int,
+}
+
+//MAYUSCULAS// ALIMENTO DEL CATÁLOGO TAL COMO LO MUESTRA LA BÚSQUEDA //
+export struct FoodRow {
+    id: int,
+    name: string,
+    category: string,
+    //MAYUSCULAS// "GRAMS", "UNIT" O "SIZE"; DECIDE EL PANEL DE PORCIÓN //
+    portion-type: string,
+    base-grams: float,
+    calories: float,
+    protein: float,
+    carbs: float,
+    fat: float,
+    sodium: float,
+    fiber: float,
+    //MAYUSCULAS// TEXTO YA FORMATEADO EN RUST: "POR 100 G · 190 KCAL", ETC. //
+    detail: string,
+}
+
+//MAYUSCULAS// VISTA PREVIA DE LA PORCIÓN CALCULADA EN RUST //
+export struct FoodPreview {
+    //MAYUSCULAS// TEXTO YA FORMATEADO: "15 G → 133 KCAL · 0 P · 0 C · 15 G" //
+    text: string,
+    //MAYUSCULAS// FALSO CUANDO LA CANTIDAD ESCRITA NO ES VÁLIDA //
+    valid: bool,
+}
+
+//MAYUSCULAS// VARIANTE DE TAMAÑO DE UN ALIMENTO POR PORCIÓN //
+export struct FoodVariantRow {
+    id: int,
+    size-label: string,
+    multiplier: float,
 }
 
 //MAYUSCULAS// DATOS QUE VIAJAN DEL FORMULARIO DE ALIMENTO HACIA RUST //

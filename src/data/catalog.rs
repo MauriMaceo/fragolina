@@ -1,0 +1,490 @@
+//MAYUSCULAS// ACCESO AL CATÁLOGO DE ALIMENTOS Y CÁLCULO DE PORCIONES //
+
+use rusqlite::{Connection, params};
+
+use super::DataError;
+use crate::domain::models::FoodInput;
+
+//MAYUSCULAS// COLUMNAS DE UN ALIMENTO EN EL MISMO ORDEN EN TODAS LAS CONSULTAS //
+const FOOD_COLUMNS: &str = "id, name, category, source, portion_type, base_grams, calories,
+     protein, carbs, fat, sodium, fiber";
+
+//MAYUSCULAS// ALIMENTO DEL CATÁLOGO CON SUS MACROS POR PORCIÓN BASE //
+#[derive(Debug, Clone, PartialEq)]
+pub struct FoodRecord {
+    pub id: i64,
+    pub name: String,
+    pub category: String,
+    pub source: String,
+    pub portion_type: String,
+    pub base_grams: f64,
+    pub calories: f64,
+    pub protein: f64,
+    pub carbs: f64,
+    pub fat: f64,
+    pub sodium: f64,
+    pub fiber: f64,
+}
+
+//MAYUSCULAS// VARIANTE DE TAMAÑO DE UN ALIMENTO POR PORCIÓN //
+#[derive(Debug, Clone, PartialEq)]
+pub struct VariantRecord {
+    pub id: i64,
+    pub size_label: String,
+    pub multiplier: f64,
+}
+
+//MAYUSCULAS// RESULTADO DEL CÁLCULO DE UNA PORCIÓN: GRAMOS REALES Y FACTOR DE MACROS //
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Portion {
+    pub grams: f64,
+    pub factor: f64,
+}
+
+//MAYUSCULAS// CATEGORÍAS PRESENTES EN EL CATÁLOGO, EN ORDEN DE PRESENTACIÓN //
+pub fn categories(connection: &Connection) -> Result<Vec<String>, DataError> {
+    let mut statement = connection.prepare(
+        "SELECT DISTINCT category FROM foods
+         WHERE is_active = 1
+         ORDER BY CASE category
+             WHEN 'Proteínas' THEN 0
+             WHEN 'Cereales' THEN 1
+             WHEN 'Verduras' THEN 2
+             WHEN 'Frutas' THEN 3
+             WHEN 'Lácteos' THEN 4
+             WHEN 'Legumbres' THEN 5
+             WHEN 'Comidas' THEN 6
+             WHEN 'Bebidas' THEN 7
+             ELSE 8
+         END, category",
+    )?;
+
+    let rows = statement.query_map([], |row| row.get(0))?;
+
+    let mut categories = Vec::new();
+    for category in rows {
+        categories.push(category?);
+    }
+
+    Ok(categories)
+}
+
+//MAYUSCULAS// BUSCA ALIMENTOS POR TEXTO Y CATEGORÍA, SIN ACENTOS NI MAYÚSCULAS //
+pub fn search(
+    connection: &Connection,
+    query: &str,
+    category: Option<&str>,
+) -> Result<Vec<FoodRecord>, DataError> {
+    let mut statement = connection.prepare(&format!(
+        "SELECT {FOOD_COLUMNS} FROM foods
+         WHERE is_active = 1 AND (?1 IS NULL OR category = ?1)
+         ORDER BY name"
+    ))?;
+
+    let rows = statement.query_map(params![category], map_food)?;
+    let needle = normalize(query);
+
+    let mut foods = Vec::new();
+    for food in rows {
+        let food = food?;
+        if needle.is_empty() || normalize(&food.name).contains(&needle) {
+            foods.push(food);
+        }
+    }
+
+    Ok(foods)
+}
+
+//MAYUSCULAS// RECUPERA UN ALIMENTO POR ID, O NADA SI YA NO EXISTE //
+pub fn find(connection: &Connection, id: i64) -> Result<Option<FoodRecord>, DataError> {
+    let mut statement =
+        connection.prepare(&format!("SELECT {FOOD_COLUMNS} FROM foods WHERE id = ?1"))?;
+    let mut rows = statement.query_map([id], map_food)?;
+
+    match rows.next() {
+        Some(food) => Ok(Some(food?)),
+        None => Ok(None),
+    }
+}
+
+//MAYUSCULAS// DESACTIVA UN ALIMENTO SIN BORRARLO PARA NO ROMPER HISTÓRICOS //
+pub fn deactivate(connection: &Connection, id: i64) -> Result<usize, DataError> {
+    let updated =
+        connection.execute("UPDATE foods SET is_active = 0 WHERE id = ?1", params![id])?;
+
+    Ok(updated)
+}
+
+//MAYUSCULAS// VARIANTES DE TAMAÑO DE UN ALIMENTO, DE MENOR A MAYOR //
+pub fn variants(connection: &Connection, food_id: i64) -> Result<Vec<VariantRecord>, DataError> {
+    let mut statement = connection.prepare(
+        "SELECT id, size_label, multiplier FROM food_variants
+         WHERE food_id = ?1 ORDER BY multiplier",
+    )?;
+
+    let rows = statement.query_map([food_id], |row| {
+        Ok(VariantRecord {
+            id: row.get(0)?,
+            size_label: row.get(1)?,
+            multiplier: row.get(2)?,
+        })
+    })?;
+
+    let mut variants = Vec::new();
+    for variant in rows {
+        variants.push(variant?);
+    }
+
+    Ok(variants)
+}
+
+//MAYUSCULAS// CALCULA GRAMOS Y FACTOR DE MACROS SEGÚN EL TIPO DE PORCIÓN //
+pub fn portion(portion_type: &str, base_grams: f64, amount: f64, multiplier: f64) -> Portion {
+    let amount = finite_positive(amount, 0.0);
+    let base_grams = finite_positive(base_grams, 100.0);
+    let multiplier = finite_positive(multiplier, 1.0);
+
+    match portion_type {
+        "unit" => Portion {
+            grams: amount * base_grams,
+            factor: amount,
+        },
+        "size" => Portion {
+            grams: amount * base_grams * multiplier,
+            factor: amount * multiplier,
+        },
+        //MAYUSCULAS// "GRAMS" ES EL CASO POR DEFECTO: LA CANTIDAD YA ESTÁ EN GRAMOS //
+        _ => Portion {
+            grams: amount,
+            factor: amount / 100.0,
+        },
+    }
+}
+
+//MAYUSCULAS// CONVIERTE UN ALIMENTO Y SU PORCIÓN EN UNA ENTRADA LISTA PARA GUARDAR //
+pub fn to_input(food: &FoodRecord, amount: f64, multiplier: f64) -> FoodInput {
+    let portion = portion(&food.portion_type, food.base_grams, amount, multiplier);
+
+    FoodInput {
+        name: food.name.clone(),
+        grams: portion.grams,
+        calories: food.calories * portion.factor,
+        protein: food.protein * portion.factor,
+        carbs: food.carbs * portion.factor,
+        fat: food.fat * portion.factor,
+        sodium: food.sodium * portion.factor,
+        fiber: food.fiber * portion.factor,
+    }
+    .sanitized()
+}
+
+//MAYUSCULAS// TEXTO EN MINÚSCULAS Y SIN ACENTOS PARA COMPARAR NOMBRES //
+pub fn normalize(text: &str) -> String {
+    text.chars()
+        .flat_map(|character| character.to_lowercase())
+        .map(fold_accent)
+        .collect()
+}
+
+//MAYUSCULAS// LLEVA LAS VOCALES ACENTUADAS Y LA Ñ A SU FORMA SIMPLE //
+fn fold_accent(character: char) -> char {
+    match character {
+        'á' | 'à' | 'ä' | 'â' => 'a',
+        'é' | 'è' | 'ë' | 'ê' => 'e',
+        'í' | 'ì' | 'ï' | 'î' => 'i',
+        'ó' | 'ò' | 'ö' | 'ô' => 'o',
+        'ú' | 'ù' | 'ü' | 'û' => 'u',
+        'ñ' => 'n',
+        'ç' => 'c',
+        other => other,
+    }
+}
+
+//MAYUSCULAS// UN VALOR NO FINITO O NEGATIVO SE SUSTITUYE POR EL RESPALDO //
+fn finite_positive(value: f64, fallback: f64) -> f64 {
+    if value.is_finite() && value >= 0.0 {
+        value
+    } else {
+        fallback
+    }
+}
+
+//MAYUSCULAS// CONVIERTE UNA FILA DE SQLITE EN UN ALIMENTO DEL CATÁLOGO //
+fn map_food(row: &rusqlite::Row<'_>) -> rusqlite::Result<FoodRecord> {
+    Ok(FoodRecord {
+        id: row.get(0)?,
+        name: row.get(1)?,
+        category: row.get(2)?,
+        source: row.get(3)?,
+        portion_type: row.get(4)?,
+        base_grams: row.get(5)?,
+        calories: row.get(6)?,
+        protein: row.get(7)?,
+        carbs: row.get(8)?,
+        fat: row.get(9)?,
+        sodium: row.get(10)?,
+        fiber: row.get(11)?,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::data::db;
+
+    //MAYUSCULAS// ALIMENTO DE PRUEBA CON EL TIPO DE PORCIÓN INDICADO //
+    fn food(portion_type: &str, base_grams: f64) -> FoodRecord {
+        FoodRecord {
+            id: 1,
+            name: "Alimento".to_string(),
+            category: "Proteínas".to_string(),
+            source: "manual".to_string(),
+            portion_type: portion_type.to_string(),
+            base_grams,
+            calories: 200.0,
+            protein: 20.0,
+            carbs: 10.0,
+            fat: 5.0,
+            sodium: 100.0,
+            fiber: 2.0,
+        }
+    }
+
+    fn connection() -> Connection {
+        db::open_in_memory().expect("conexión en memoria")
+    }
+
+    #[test]
+    fn diagnostico_aceite_15g() {
+        let connection = connection();
+        let foods = search(&connection, "Aceite de oliva", None).expect("búsqueda");
+        let food = foods.first().expect("aceite");
+        let input = to_input(food, 15.0, 1.0);
+        println!(
+            "DIAGNOSTICO {} tipo={} base={} base_kcal={} -> grams={} kcal={} P={} C={} G={}",
+            food.name,
+            food.portion_type,
+            food.base_grams,
+            food.calories,
+            input.grams,
+            input.calories,
+            input.protein,
+            input.carbs,
+            input.fat
+        );
+        assert!((input.grams - 15.0).abs() < 1e-9);
+        assert!((input.calories - 132.6).abs() < 1e-9);
+    }
+
+    #[test]
+    fn diagnostico_tres_tipos_de_porcion() {
+        let grams = to_input(&food("grams", 100.0), 150.0, 1.0);
+        let unit = to_input(&food("unit", 50.0), 2.0, 1.0);
+        let size = to_input(&food("size", 150.0), 2.0, 1.3);
+        println!(
+            "DIAG grams: {} g / {} kcal | unit: {} g / {} kcal | size: {} g / {} kcal",
+            grams.grams, grams.calories, unit.grams, unit.calories, size.grams, size.calories
+        );
+        assert!((grams.calories - 300.0).abs() < 1e-9);
+        assert!((unit.calories - 400.0).abs() < 1e-9);
+        assert!((size.calories - 520.0).abs() < 1e-9);
+    }
+
+    //MAYUSCULAS// REGRESIÓN DEL BUG DE MACROS: NUNCA SE GUARDA EL VALOR BASE SIN ESCALAR //
+    #[test]
+    fn las_porciones_guardan_los_macros_escalados_en_los_tres_tipos() {
+        let connection = connection();
+        let oil = search(&connection, "Aceite de oliva", None)
+            .expect("búsqueda")
+            .into_iter()
+            .next()
+            .expect("aceite");
+
+        //MAYUSCULAS// 15 G DE ACEITE (884 KCAL/100 G) DEBEN GUARDAR 132,6 KCAL, NO 884 //
+        let oil_input = to_input(&oil, 15.0, 1.0);
+        assert!((oil_input.grams - 15.0).abs() < 1e-9);
+        assert!((oil_input.calories - 132.6).abs() < 1e-9);
+        assert!((oil_input.fat - 15.0).abs() < 1e-9);
+
+        //MAYUSCULAS// GRAMS, UNIT Y SIZE CON CASOS CONCRETOS Y DISTINTOS //
+        let grams = to_input(&food("grams", 100.0), 75.0, 1.0);
+        assert!((grams.grams - 75.0).abs() < 1e-9);
+        assert!((grams.calories - 150.0).abs() < 1e-9);
+
+        let unit = to_input(&food("unit", 60.0), 2.0, 1.0);
+        assert!((unit.grams - 120.0).abs() < 1e-9);
+        assert!((unit.calories - 400.0).abs() < 1e-9);
+
+        let size = to_input(&food("size", 150.0), 2.0, 1.3);
+        assert!((size.grams - 390.0).abs() < 1e-9);
+        assert!((size.calories - 520.0).abs() < 1e-9);
+    }
+
+    //MAYUSCULAS// EL SOFT DELETE OCULTA DE LA BÚSQUEDA PERO CONSERVA EL REGISTRO //
+    #[test]
+    fn desactivar_un_alimento_lo_oculta_sin_borrarlo() {
+        let connection = connection();
+        let food = search(&connection, "Aceite de oliva", None)
+            .expect("búsqueda")
+            .into_iter()
+            .next()
+            .expect("aceite");
+
+        let updated = deactivate(&connection, food.id).expect("desactivar");
+        assert_eq!(updated, 1);
+
+        let visible = search(&connection, "Aceite de oliva", None).expect("búsqueda");
+        assert!(visible.is_empty());
+
+        let stored = find(&connection, food.id).expect("búsqueda por id");
+        assert!(stored.is_some());
+
+        let categories = categories(&connection).expect("categorías");
+        assert!(categories.contains(&food.category));
+    }
+
+    #[test]
+    fn el_catalogo_tiene_al_menos_doscientos_alimentos() {
+        let connection = connection();
+        let foods = search(&connection, "", None).expect("búsqueda vacía");
+        assert!(foods.len() >= 200, "solo hay {} alimentos", foods.len());
+    }
+
+    #[test]
+    fn los_nombres_del_catalogo_son_unicos() {
+        let connection = connection();
+        let duplicates: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM (
+                     SELECT name FROM foods GROUP BY name HAVING COUNT(*) > 1
+                 )",
+                [],
+                |row| row.get(0),
+            )
+            .expect("duplicados");
+        assert_eq!(duplicates, 0);
+    }
+
+    #[test]
+    fn las_fuentes_son_conocidas_y_la_mayoria_tiene_referencia() {
+        let connection = connection();
+        let total: i64 = connection
+            .query_row("SELECT COUNT(*) FROM foods", [], |row| row.get(0))
+            .expect("total");
+        let unknown: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM foods WHERE source NOT IN ('BEDCA', 'USDA', 'manual')",
+                [],
+                |row| row.get(0),
+            )
+            .expect("fuentes desconocidas");
+        assert_eq!(unknown, 0);
+
+        let manual: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM foods WHERE source = 'manual'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("manuales");
+        assert!(
+            manual * 100 <= total * 30,
+            "manual = {manual} de {total}, supera el 30 %"
+        );
+    }
+
+    #[test]
+    fn todos_los_tamanos_tienen_tres_variantes() {
+        let connection = connection();
+        let foods = search(&connection, "", None).expect("búsqueda vacía");
+
+        for food in foods.iter().filter(|food| food.portion_type == "size") {
+            let sizes = variants(&connection, food.id).expect("variantes");
+            assert_eq!(sizes.len(), 3, "{} no tiene 3 tamaños", food.name);
+            assert!(
+                sizes
+                    .iter()
+                    .any(|size| (size.multiplier - 1.0).abs() < 1e-9)
+            );
+        }
+    }
+
+    #[test]
+    fn la_busqueda_ignora_acentos_y_mayusculas() {
+        let connection = connection();
+
+        let platanos = search(&connection, "PLATANO", None).expect("búsqueda");
+        assert!(platanos.iter().any(|food| food.name == "Plátano"));
+
+        let jamon = search(&connection, "jamon", None).expect("búsqueda");
+        assert!(jamon.iter().any(|food| food.name == "Jamón cocido"));
+    }
+
+    #[test]
+    fn la_busqueda_filtra_por_categoria() {
+        let connection = connection();
+
+        let fruits = search(&connection, "", Some("Frutas")).expect("filtro");
+        assert!(!fruits.is_empty());
+        assert!(fruits.iter().all(|food| food.category == "Frutas"));
+
+        let empty = search(&connection, "pollo", Some("Frutas")).expect("filtro");
+        assert!(empty.is_empty());
+    }
+
+    #[test]
+    fn los_gramos_escalan_los_macros_por_ciento() {
+        let portion = portion("grams", 100.0, 150.0, 1.0);
+        assert!((portion.grams - 150.0).abs() < 1e-9);
+        assert!((portion.factor - 1.5).abs() < 1e-9);
+
+        let input = to_input(&food("grams", 100.0), 150.0, 1.0);
+        assert!((input.calories - 300.0).abs() < 1e-9);
+        assert!((input.protein - 30.0).abs() < 1e-9);
+        assert!(input.is_valid());
+    }
+
+    #[test]
+    fn las_unidades_usan_el_peso_de_una_unidad() {
+        //MAYUSCULAS// DOS HUEVOS DE 50 G: 100 G Y MACROS DUPLICADOS //
+        let portion = portion("unit", 50.0, 2.0, 1.0);
+        assert!((portion.grams - 100.0).abs() < 1e-9);
+        assert!((portion.factor - 2.0).abs() < 1e-9);
+
+        let input = to_input(&food("unit", 50.0), 2.0, 1.0);
+        assert!((input.calories - 400.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn los_tamanos_multiplican_el_peso_base() {
+        //MAYUSCULAS// HAMBURGUESA GRANDE: 150 G BASE POR 1.3 = 195 G //
+        let portion = portion("size", 150.0, 1.0, 1.3);
+        assert!((portion.grams - 195.0).abs() < 1e-9);
+        assert!((portion.factor - 1.3).abs() < 1e-9);
+
+        let input = to_input(&food("size", 150.0), 1.0, 1.3);
+        assert!((input.calories - 260.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn dos_porciones_de_tamano_suman_sus_macros() {
+        //MAYUSCULAS// DOS HAMBURGUESAS MEDIANAS: 150 G BASE POR 2 = 300 G //
+        let portion = portion("size", 150.0, 2.0, 1.0);
+        assert!((portion.grams - 300.0).abs() < 1e-9);
+        assert!((portion.factor - 2.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn una_cantidad_cero_deja_los_macros_en_cero() {
+        for portion_type in ["grams", "unit", "size"] {
+            let portion = portion(portion_type, 150.0, 0.0, 1.3);
+            assert!((portion.grams - 0.0).abs() < 1e-9);
+            assert!((portion.factor - 0.0).abs() < 1e-9);
+
+            let input = to_input(&food(portion_type, 150.0), 0.0, 1.3);
+            assert!((input.calories - 0.0).abs() < 1e-9);
+            assert!((input.protein - 0.0).abs() < 1e-9);
+            assert!(input.is_valid());
+        }
+    }
+}

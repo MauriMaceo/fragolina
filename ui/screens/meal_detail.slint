@@ -1,8 +1,10 @@
 //MAYUSCULAS// PANTALLA DE DETALLE DE UNA COMIDA: TOTALES, FEEDBACK Y ALIMENTOS //
 
-import { ScrollView } from "std-widgets.slint";
+import { Palette } from "../theme.slint";
+
 import { FeedbackList } from "../components/feedback_list.slint";
 import { FoodRow } from "../components/food_row.slint";
+import { StyledScrollView } from "../components/styled_scrollbar.slint";
 import { Format, MealRow } from "../models.slint";
 
 export component MealDetailScreen inherits Rectangle {
@@ -26,7 +28,7 @@ export component MealDetailScreen inherits Rectangle {
 
     width: 100%;
     height: 100%;
-    background: #fdf6f0;
+    background: Palette.bg-app;
 
     VerticalLayout {
         padding-top: Math.max(16px, root.safe-area-top);
@@ -51,12 +53,12 @@ export component MealDetailScreen inherits Rectangle {
                     border-radius: 20px;
                     background: transparent;
                     border-width: 1px;
-                    border-color: #f5c4c8;
+                    border-color: Palette.accent-soft;
 
                     Text {
                         text: "←";
                         font-size: 20px;
-                        color: #2d2d2d;
+                        color: Palette.text-primary;
                         horizontal-alignment: center;
                         vertical-alignment: center;
                     }
@@ -73,7 +75,7 @@ export component MealDetailScreen inherits Rectangle {
                     text: root.meals[root.meal-index].name;
                     font-size: 20px;
                     font-weight: 700;
-                    color: #2d2d2d;
+                    color: Palette.text-primary;
                     vertical-alignment: center;
                     horizontal-alignment: center;
                     horizontal-stretch: 1;
@@ -96,7 +98,7 @@ export component MealDetailScreen inherits Rectangle {
             //MAYUSCULAS// TARJETA CON LAS CALORÍAS Y LOS MACROS DE LA COMIDA ABIERTA //
             if (root.meal-index >= 0) : Rectangle {
                 border-radius: 16px;
-                background: #ffffff;
+                background: Palette.bg-card;
 
                 VerticalLayout {
                     padding: 16px;
@@ -106,7 +108,7 @@ export component MealDetailScreen inherits Rectangle {
                         text: Format.kcal(root.meals[root.meal-index].calories);
                         font-size: 28px;
                         font-weight: 700;
-                        color: #2d2d2d;
+                        color: Palette.text-primary;
                     }
 
                     //MAYUSCULAS// ETIQUETA Y VALOR PEGADOS: EL ESPACIO VA EN EL VALOR //
@@ -118,13 +120,13 @@ export component MealDetailScreen inherits Rectangle {
                             text: "Proteínas:";
                             font-size: 13px;
                             font-weight: 700;
-                            color: #2d2d2d;
+                            color: Palette.text-primary;
                         }
 
                         Text {
                             text: " " + Format.grams(root.meals[root.meal-index].protein);
                             font-size: 13px;
-                            color: #2d2d2d;
+                            color: Palette.text-primary;
                         }
                     }
 
@@ -136,13 +138,13 @@ export component MealDetailScreen inherits Rectangle {
                             text: "Carbohidratos:";
                             font-size: 13px;
                             font-weight: 700;
-                            color: #2d2d2d;
+                            color: Palette.text-primary;
                         }
 
                         Text {
                             text: " " + Format.grams(root.meals[root.meal-index].carbs);
                             font-size: 13px;
-                            color: #2d2d2d;
+                            color: Palette.text-primary;
                         }
                     }
 
@@ -154,13 +156,13 @@ export component MealDetailScreen inherits Rectangle {
                             text: "Grasas:";
                             font-size: 13px;
                             font-weight: 700;
-                            color: #2d2d2d;
+                            color: Palette.text-primary;
                         }
 
                         Text {
                             text: " " + Format.grams(root.meals[root.meal-index].fat);
                             font-size: 13px;
-                            color: #2d2d2d;
+                            color: Palette.text-primary;
                         }
                     }
                 }
@@ -173,11 +175,13 @@ export component MealDetailScreen inherits Rectangle {
             }
 
             //MAYUSCULAS// LISTA DESPLAZABLE DE ALIMENTOS DE LA COMIDA ABIERTA //
-            ScrollView {
+            StyledScrollView {
                 vertical-stretch: 1;
 
                 VerticalLayout {
                     spacing: 6px;
+                    //MAYUSCULAS// SEPARA LAS FILAS DEL GUTTER DE LA BARRA DE SCROLL //
+                    padding-right: 4px;
                     //MAYUSCULAS// DEJA HUECO AL BOTÓN FLOTANTE PARA NO TAPAR LA ÚLTIMA FILA //
                     padding-bottom: 72px;
 
@@ -201,7 +205,7 @@ export component MealDetailScreen inherits Rectangle {
                     if (root.meal-index >= 0 && root.meals[root.meal-index].entry-count == 0) : Text {
                         text: "Sin alimentos. Toca + para añadir.";
                         font-size: 14px;
-                        color: #6b6b6b;
+                        color: Palette.text-secondary;
                         horizontal-alignment: center;
                     }
                 }
@@ -216,11 +220,11 @@ export component MealDetailScreen inherits Rectangle {
         width: 56px;
         height: 56px;
         border-radius: 28px;
-        background: #e85a71;
+        background: Palette.accent;
 
         Text {
             text: "+";
-            color: #ffffff;
+            color: Palette.on-accent;
             font-size: 28px;
             font-weight: 700;
             horizontal-alignment: center;

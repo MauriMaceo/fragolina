@@ -5,6 +5,7 @@ use rusqlite::{Connection, params};
 use super::DataError;
 use super::json;
 use crate::domain::models::{FoodEntry, FoodInput};
+use crate::domain::profile::{ActivityLevel, Gender, Goal, UserProfile};
 use crate::domain::state::{AppState, DEFAULT_MEAL_COUNT};
 
 //MAYUSCULAS// COLUMNAS DE UNA ENTRADA EN EL MISMO ORDEN EN TODAS LAS CONSULTAS //
@@ -43,18 +44,42 @@ fn ensure_state_row(connection: &Connection, date: &str) -> Result<(), DataError
         .collect();
 
     connection.execute(
-        "INSERT OR IGNORE INTO app_state (id, current_date, meal_count, meal_names, detached_names)
-         VALUES (1, ?1, ?2, ?3, ?4)",
+        "INSERT OR IGNORE INTO app_state
+             (id, current_date, meal_count, meal_names, detached_names, install_date)
+         VALUES (1, ?1, ?2, ?3, ?4, ?1)",
         params![date, DEFAULT_MEAL_COUNT, json::encode(&default_names), "[]"],
+    )?;
+
+    //MAYUSCULAS// BACKFILL DE LA V7: UNA BASE ANTIGUA ASUME QUE SE INSTALÓ HOY //
+    connection.execute(
+        "UPDATE app_state SET install_date = ?1
+         WHERE id = 1 AND (install_date IS NULL OR install_date = '')",
+        [date],
     )?;
 
     Ok(())
 }
 
+//MAYUSCULAS// FECHA DE INSTALACIÓN; SI FALTA SE ASUME HOY PARA NO ROMPER EL CALENDARIO //
+pub fn install_date(connection: &Connection) -> Result<String, DataError> {
+    let stored: String = connection.query_row(
+        "SELECT install_date FROM app_state WHERE id = 1",
+        [],
+        |row| row.get(0),
+    )?;
+
+    if stored.is_empty() {
+        Ok(crate::domain::date::today_iso())
+    } else {
+        Ok(stored)
+    }
+}
+
 //MAYUSCULAS// GUARDA LA FILA ÚNICA DE ESTADO CON UN UPSERT //
 pub fn save_state(connection: &Connection, state: &AppState) -> Result<(), DataError> {
     connection.execute(
-        "INSERT INTO app_state (id, current_date, meal_count, meal_names, detached_names)
+        "INSERT INTO app_state
+             (id, current_date, meal_count, meal_names, detached_names)
          VALUES (1, ?1, ?2, ?3, ?4)
          ON CONFLICT(id) DO UPDATE SET
              current_date = excluded.current_date,
@@ -99,6 +124,53 @@ pub fn load_entries(connection: &Connection, date: &str) -> Result<Vec<FoodEntry
     }
 
     Ok(entries)
+}
+
+//MAYUSCULAS// TOTALES DE UN DÍA PASADO, YA AGRUPADOS POR SQLITE //
+#[derive(Debug, Clone, PartialEq)]
+pub struct DayTotals {
+    pub date: String,
+    pub calories: f64,
+    pub protein: f64,
+    pub carbs: f64,
+    pub fat: f64,
+    pub meal_count: i32,
+    pub food_count: i32,
+}
+
+//MAYUSCULAS// TOTALES POR DÍA ENTRE DOS FECHAS: INICIO INCLUIDO Y FIN EXCLUIDO //
+pub fn day_totals_between(
+    connection: &Connection,
+    start: &str,
+    end_exclusive: &str,
+) -> Result<Vec<DayTotals>, DataError> {
+    let mut statement = connection.prepare(
+        "SELECT date, SUM(calories), SUM(protein), SUM(carbs), SUM(fat),
+                COUNT(DISTINCT meal_index), COUNT(*)
+         FROM meal_entries
+         WHERE date >= ?1 AND date < ?2
+         GROUP BY date
+         ORDER BY date DESC",
+    )?;
+
+    let rows = statement.query_map(params![start, end_exclusive], |row| {
+        Ok(DayTotals {
+            date: row.get(0)?,
+            calories: row.get(1)?,
+            protein: row.get(2)?,
+            carbs: row.get(3)?,
+            fat: row.get(4)?,
+            meal_count: row.get(5)?,
+            food_count: row.get(6)?,
+        })
+    })?;
+
+    let mut totals = Vec::new();
+    for row in rows {
+        totals.push(row?);
+    }
+
+    Ok(totals)
 }
 
 //MAYUSCULAS// INSERTA UN ALIMENTO NUEVO Y DEVUELVE LA ENTRADA CON SU ID //
@@ -177,6 +249,73 @@ pub fn delete_entry(connection: &Connection, id: i64) -> Result<(), DataError> {
     Ok(())
 }
 
+//MAYUSCULAS// CARGA EL PERFIL DEL USUARIO Y LO NORMALIZA A RANGOS VÁLIDOS //
+pub fn load_profile(connection: &Connection) -> Result<UserProfile, DataError> {
+    let (name, age, gender, weight_kg, height_cm, activity, goal): (
+        String,
+        i32,
+        String,
+        f64,
+        f64,
+        String,
+        String,
+    ) = connection.query_row(
+        "SELECT name, age, gender, weight_kg, height_cm, activity_level, goal
+             FROM user_profile WHERE id = 1",
+        [],
+        |row| {
+            Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?,
+                row.get(5)?,
+                row.get(6)?,
+            ))
+        },
+    )?;
+
+    Ok(UserProfile {
+        name,
+        age,
+        gender: Gender::from_label(&gender),
+        weight_kg,
+        height_cm,
+        activity: ActivityLevel::from_label(&activity),
+        goal: Goal::from_label(&goal),
+    }
+    .sanitized())
+}
+
+//MAYUSCULAS// GUARDA EL PERFIL YA NORMALIZADO EN LA FILA ÚNICA //
+pub fn save_profile(connection: &Connection, profile: &UserProfile) -> Result<(), DataError> {
+    let profile = profile.clone().sanitized();
+
+    connection.execute(
+        "UPDATE user_profile SET
+             name = ?1,
+             age = ?2,
+             gender = ?3,
+             weight_kg = ?4,
+             height_cm = ?5,
+             activity_level = ?6,
+             goal = ?7
+         WHERE id = 1",
+        params![
+            profile.name.as_str(),
+            profile.age,
+            profile.gender.as_str(),
+            profile.weight_kg,
+            profile.height_cm,
+            profile.activity.as_str(),
+            profile.goal.as_str(),
+        ],
+    )?;
+
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -223,6 +362,123 @@ mod tests {
         assert_eq!(reloaded.meal_count(), 4);
         assert_eq!(reloaded.meal_names()[0], "Desayuno");
         assert_eq!(reloaded.meal_names()[3], "Recena");
+    }
+
+    #[test]
+    fn diagnostico_insertar_aceite_15g_desde_catalogo() {
+        let connection = db::open_in_memory().expect("conexión en memoria");
+        let foods =
+            crate::data::catalog::search(&connection, "Aceite de oliva", None).expect("búsqueda");
+        let food = foods.first().expect("aceite");
+        let input = crate::data::catalog::to_input(food, 15.0, 1.0);
+        let entry = insert_entry(&connection, "2026-11-11", 0, &input).expect("inserción");
+        let reloaded = load_entries(&connection, "2026-11-11").expect("recarga");
+
+        println!(
+            "DIAG INSERT aceite: base={} kcal/100g -> guardado grams={} kcal={} (esperado 132.6)",
+            food.calories, entry.grams, entry.calories
+        );
+        assert!((entry.grams - 15.0).abs() < 1e-9);
+        assert!((entry.calories - 132.6).abs() < 1e-9);
+        assert!((reloaded[0].calories - 132.6).abs() < 1e-9);
+    }
+
+    #[test]
+    fn la_fecha_de_instalacion_se_crea_y_se_recupera() {
+        let connection = db::open_in_memory().expect("conexión en memoria");
+        load_state(&connection, "2026-11-11").expect("estado inicial");
+
+        assert_eq!(
+            install_date(&connection).expect("fecha de instalación"),
+            "2026-11-11"
+        );
+    }
+
+    #[test]
+    fn una_fecha_de_instalacion_vacia_se_backfillea_al_cargar() {
+        let connection = db::open_in_memory().expect("conexión en memoria");
+        load_state(&connection, "2026-11-11").expect("estado inicial");
+        connection
+            .execute("UPDATE app_state SET install_date = '' WHERE id = 1", [])
+            .expect("vaciar instalación");
+
+        load_state(&connection, "2026-11-12").expect("recarga");
+
+        assert_eq!(
+            install_date(&connection).expect("fecha de instalación"),
+            "2026-11-12"
+        );
+    }
+
+    #[test]
+    fn los_totales_por_dia_suman_macros_y_cuentan_comidas_y_alimentos() {
+        let connection = db::open_in_memory().expect("conexión en memoria");
+        insert_entry(&connection, "2026-11-09", 0, &input("Lunes", 100.0)).expect("lunes");
+        insert_entry(&connection, "2026-11-09", 0, &input("Lunes 2", 50.0)).expect("lunes 2");
+        insert_entry(&connection, "2026-11-10", 1, &input("Martes", 200.0)).expect("martes");
+        insert_entry(&connection, "2026-11-11", 2, &input("Fuera", 400.0)).expect("fuera");
+
+        let totals =
+            day_totals_between(&connection, "2026-11-09", "2026-11-11").expect("totales por día");
+
+        assert_eq!(totals.len(), 2);
+        assert_eq!(totals[0].date, "2026-11-10");
+        assert_eq!(totals[0].calories, 200.0);
+        assert_eq!(totals[0].protein, 10.0);
+        assert_eq!(totals[0].carbs, 20.0);
+        assert_eq!(totals[0].fat, 5.0);
+        assert_eq!(totals[0].meal_count, 1);
+        assert_eq!(totals[0].food_count, 1);
+
+        assert_eq!(totals[1].date, "2026-11-09");
+        assert_eq!(totals[1].calories, 150.0);
+        assert_eq!(totals[1].meal_count, 1);
+        assert_eq!(totals[1].food_count, 2);
+    }
+
+    #[test]
+    fn los_totales_por_dia_cruzan_el_ano_y_omiten_los_dias_vacios() {
+        let connection = db::open_in_memory().expect("conexión en memoria");
+        insert_entry(&connection, "2024-12-31", 0, &input("Nochevieja", 300.0)).expect("diciembre");
+        insert_entry(&connection, "2025-01-02", 1, &input("Enero", 500.0)).expect("enero");
+
+        let totals =
+            day_totals_between(&connection, "2024-12-30", "2025-01-03").expect("rango de año");
+
+        assert_eq!(totals.len(), 2);
+        assert_eq!(totals[0].date, "2025-01-02");
+        assert_eq!(totals[1].date, "2024-12-31");
+        assert!(!totals.iter().any(|day| day.date == "2025-01-01"));
+    }
+
+    #[test]
+    fn un_rango_sin_entradas_devuelve_una_lista_vacia() {
+        let connection = db::open_in_memory().expect("conexión en memoria");
+        let totals =
+            day_totals_between(&connection, "2026-11-09", "2026-11-11").expect("rango vacío");
+
+        assert!(totals.is_empty());
+    }
+
+    #[test]
+    fn el_perfil_por_defecto_se_recupera_y_se_actualiza() {
+        let connection = db::open_in_memory().expect("conexión en memoria");
+        let loaded = load_profile(&connection).expect("perfil por defecto");
+        assert_eq!(loaded, UserProfile::default());
+
+        let updated = UserProfile {
+            name: "Mauri".to_string(),
+            age: 42,
+            gender: Gender::Female,
+            weight_kg: 61.5,
+            height_cm: 165.0,
+            activity: ActivityLevel::Intense,
+            goal: Goal::Lose,
+        };
+        save_profile(&connection, &updated).expect("guardado");
+
+        let reloaded = load_profile(&connection).expect("recarga");
+        assert_eq!(reloaded, updated);
     }
 
     #[test]

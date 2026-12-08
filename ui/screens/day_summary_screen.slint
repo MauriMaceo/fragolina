@@ -1,0 +1,181 @@
+//MAYUSCULAS// RESUMEN DE UN DÍA PASADO: SOLO LECTURA, SIN EDICIÓN NI FEEDBACK //
+
+import { Palette } from "../theme.slint";
+
+import { StyledScrollView } from "../components/styled_scrollbar.slint";
+import { SummaryDayRow, SummaryMealRow } from "../models.slint";
+
+export component DaySummaryScreen inherits Rectangle {
+    //MAYUSCULAS// OCUPA TODA LA VENTANA COMO CAPA SUPERIOR DEL CALENDARIO //
+    width: 100%;
+    height: 100%;
+
+    background: Palette.bg-app;
+
+    //MAYUSCULAS// FECHA DEL DÍA ABIERTO Y DATOS YA CALCULADOS EN RUST //
+    in property <string> date;
+    in property <SummaryDayRow> summary;
+    in property <[SummaryMealRow]> meals;
+    in property <bool> has-entries: false;
+
+    //MAYUSCULAS// ÁREAS SEGURAS QUE CEDE LA VENTANA //
+    in property <length> safe-area-top: 0px;
+    in property <length> safe-area-bottom: 0px;
+
+    //MAYUSCULAS// VUELVE AL CALENDARIO, NO A LA PANTALLA PRINCIPAL //
+    callback close();
+
+    VerticalLayout {
+        padding-top: Math.max(16px, root.safe-area-top);
+        padding-bottom: Math.max(16px, root.safe-area-bottom);
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 12px;
+
+        //MAYUSCULAS// CABECERA CON BOTÓN DE VOLVER Y LA FECHA DEL DÍA //
+        Rectangle {
+            min-height: 56px;
+            max-height: 56px;
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 12px;
+
+                Rectangle {
+                    min-width: 40px;
+                    max-width: 40px;
+                    min-height: 40px;
+                    max-height: 40px;
+                    border-radius: 20px;
+                    background: transparent;
+                    border-width: 1px;
+                    border-color: Palette.accent-soft;
+
+                    Text {
+                        text: "←";
+                        font-size: 20px;
+                        color: Palette.text-primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    TouchArea {
+                        clicked => {
+                            root.close();
+                        }
+                    }
+                }
+
+                Text {
+                    text: root.date;
+                    font-size: 20px;
+                    font-weight: 700;
+                    color: Palette.text-primary;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+
+        //MAYUSCULAS// ESTADO VACÍO: DÍA SIN NINGUNA ENTRADA //
+        if !root.has-entries : Rectangle {
+            border-radius: 16px;
+            background: Palette.bg-card;
+
+            VerticalLayout {
+                padding: 24px;
+                alignment: center;
+
+                Text {
+                    text: "Sin registros para este día";
+                    font-size: 14px;
+                    color: Palette.text-secondary;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        //MAYUSCULAS// CONTENIDO DEL DÍA: TOTALES Y COMIDAS CON SUS ALIMENTOS //
+        if root.has-entries : StyledScrollView {
+            vertical-stretch: 1;
+            gutter: 24px;
+
+            VerticalLayout {
+                spacing: 12px;
+                padding-right: 8px;
+
+                //MAYUSCULAS// TARJETA DE TOTALES DEL DÍA, SIN BARRAS DE PROGRESO //
+                Rectangle {
+                    border-radius: 16px;
+                    background: Palette.bg-card;
+
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 4px;
+                        alignment: start;
+
+                        Text {
+                            text: root.summary.calories;
+                            font-size: 24px;
+                            font-weight: 700;
+                            color: Palette.text-primary;
+                        }
+
+                        Text {
+                            text: "Proteínas: " + root.summary.protein;
+                            font-size: 14px;
+                            color: Palette.text-primary;
+                        }
+
+                        Text {
+                            text: "Carbohidratos: " + root.summary.carbs;
+                            font-size: 14px;
+                            color: Palette.text-primary;
+                        }
+
+                        Text {
+                            text: "Grasas: " + root.summary.fat;
+                            font-size: 14px;
+                            color: Palette.text-primary;
+                        }
+                    }
+                }
+
+                //MAYUSCULAS// UNA CARD READ-ONLY POR COMIDA CON AL MENOS UN ALIMENTO //
+                for meal in root.meals : Rectangle {
+                    border-radius: 16px;
+                    background: Palette.bg-card;
+
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 4px;
+                        alignment: start;
+
+                        Text {
+                            text: meal.name;
+                            font-size: 16px;
+                            font-weight: 600;
+                            color: Palette.text-primary;
+                            overflow: elide;
+                        }
+
+                        for food in meal.foods : Text {
+                            text: "- " + food;
+                            font-size: 14px;
+                            color: Palette.text-primary;
+                            overflow: elide;
+                        }
+
+                        Text {
+                            text: meal.totals;
+                            font-size: 13px;
+                            color: Palette.text-secondary;
+                            overflow: elide;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

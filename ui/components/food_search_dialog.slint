@@ -1,0 +1,474 @@
+//MAYUSCULAS// BÚSQUEDA PREDICTIVA DE ALIMENTOS CON PANEL DE PORCIÓN Y ALTA MANUAL //
+
+import { Palette } from "../theme.slint";
+
+import { PrimaryButton } from "./primary_button.slint";
+import { StyledScrollView } from "./styled_scrollbar.slint";
+import { FoodPreview, FoodRow, FoodVariantRow } from "../models.slint";
+
+export component FoodSearchDialog inherits Rectangle {
+    //MAYUSCULAS// COMIDA DESTINO Y SU NOMBRE, PARA EL TÍTULO DEL DIÁLOGO //
+    in property <int> meal-index: -1;
+    in property <string> meal-name: "";
+
+    //MAYUSCULAS// RESULTADOS Y CATEGORÍAS PUBLICADOS POR RUST //
+    in property <[FoodRow]> results;
+    in property <[string]> categories;
+
+    //MAYUSCULAS// FILTRO DE CATEGORÍA ACTIVO: 0 = TODAS //
+    in-out property <int> selected-category: 0;
+
+    //MAYUSCULAS// ALIMENTO ELEGIDO, SUS TAMAÑOS Y LA CANTIDAD ESCRITA //
+    in-out property <FoodRow> selected-food;
+    in property <[FoodVariantRow]> variants;
+    in-out property <int> selected-variant: 1;
+    in-out property <string> amount-text: "";
+
+    //MAYUSCULAS// VISTA PREVIA CALCULADA EN RUST Y ERROR INLINE DEL CAMPO //
+    in property <FoodPreview> preview;
+    in-out property <string> amount-error: "";
+
+    //MAYUSCULAS// TEXTO DEL BUSCADOR; SE ENVÍA A RUST EN CADA TECLA //
+    in-out property <string> search-text: "";
+
+    callback close();
+    callback search(string, int);
+    callback food-selected(int);
+    callback add(int, string, float);
+    callback amount-ok(string) -> bool;
+    callback preview-food(int, string, float);
+    callback catalog-delete-requested(int);
+    callback new-custom-food();
+
+    //MAYUSCULAS// MULTIPLICADOR DE LA VARIANTE ELEGIDA, O UNO SI NO HAY TAMAÑOS //
+    property <float> portion-multiplier:
+        (root.selected-food.portion-type == "size"
+            && root.selected-variant >= 0
+            && root.selected-variant < root.variants.length)
+            ? root.variants[root.selected-variant].multiplier
+            : 1.0;
+
+    //MAYUSCULAS// ABRE EL TECLADO EN CUANTO APARECE EL DIÁLOGO //
+    init => {
+        search-field.focus();
+    }
+
+    //MAYUSCULAS// AL CAMBIAR DE ALIMENTO SE BORRA EL ERROR DE LA CANTIDAD ANTERIOR //
+    changed selected-food => {
+        root.amount-error = "";
+    }
+
+    width: 100%;
+    height: 100%;
+    background: #00000066;
+
+    //MAYUSCULAS// TARJETA CENTRADA QUE NO DESBORDA LA PANTALLA //
+    Rectangle {
+        width: Math.min(parent.width - 32px, 420px);
+        height: Math.min(parent.height - 32px, 620px);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: 16px;
+        background: Palette.bg-app;
+
+        VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+
+            //MAYUSCULAS// CABECERA CON EL DESTINO Y CIERRE SIN AÑADIR //
+            HorizontalLayout {
+                spacing: 8px;
+
+                Text {
+                    text: "Añadir a " + root.meal-name;
+                    font-size: 18px;
+                    font-weight: 700;
+                    color: Palette.text-primary;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+
+                Rectangle {
+                    min-width: 32px;
+                    max-width: 32px;
+                    min-height: 32px;
+                    max-height: 32px;
+                    border-radius: 16px;
+                    background: transparent;
+                    border-width: 1px;
+                    border-color: Palette.accent-soft;
+
+                    Text {
+                        text: "×";
+                        font-size: 18px;
+                        color: Palette.text-primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    TouchArea {
+                        clicked => {
+                            root.close();
+                        }
+                    }
+                }
+            }
+
+            //MAYUSCULAS// CAMPO DE BÚSQUEDA CON FOCO AUTOMÁTICO AL ABRIR //
+            Rectangle {
+                min-height: 44px;
+                max-height: 44px;
+                border-radius: 12px;
+                background: Palette.bg-card;
+                border-width: 1px;
+                border-color: Palette.accent-soft;
+
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 8px;
+
+                    Text {
+                        text: "🔍";
+                        font-size: 15px;
+                        vertical-alignment: center;
+                    }
+
+                    search-field := TextInput {
+                        text <=> root.search-text;
+                        color: Palette.text-primary;
+                        font-size: 15px;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+
+                        edited => {
+                            root.search-text = self.text;
+                            root.search(self.text, root.selected-category);
+                        }
+                    }
+                }
+            }
+
+            //MAYUSCULAS// CHIPS DE CATEGORÍA EN UNA TIRA HORIZONTAL DESLIZABLE //
+            Flickable {
+                min-height: 30px;
+                max-height: 30px;
+                content-width: root.categories.length * 86px;
+                content-height: 30px;
+
+                HorizontalLayout {
+                    width: root.categories.length * 86px;
+                    spacing: 6px;
+
+                    for category[index] in root.categories : Rectangle {
+                        min-width: 80px;
+                        max-width: 80px;
+                        min-height: 28px;
+                        max-height: 28px;
+                        border-radius: 14px;
+                        background: index == root.selected-category ? Palette.accent : Palette.bg-card;
+                        border-width: 1px;
+                        border-color: index == root.selected-category ? Palette.accent : Palette.accent-soft;
+
+                        Text {
+                            text: category;
+                            font-size: 12px;
+                            font-weight: 600;
+                            color: index == root.selected-category ? Palette.on-accent : Palette.text-secondary;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+
+                        TouchArea {
+                            clicked => {
+                                root.selected-category = index;
+                                root.search(root.search-text, index);
+                            }
+                        }
+                    }
+                }
+            }
+
+            //MAYUSCULAS// LISTA DE RESULTADOS EN TIEMPO REAL //
+            StyledScrollView {
+                vertical-stretch: 1;
+                //MAYUSCULAS// GUTTER AMPLIADO: 24PX MÁS 8PX SEPARAN LOS RESULTADOS DE LA BARRA //
+                gutter: 24px;
+
+                VerticalLayout {
+                    spacing: 6px;
+                    //MAYUSCULAS// SEPARA LOS RESULTADOS DEL GUTTER DE LA BARRA DE SCROLL //
+                    padding-right: 8px;
+
+                    //MAYUSCULAS// ALTURA FIJA DE 56PX: NO CAMBIA CON UNO O CON DIEZ RESULTADOS //
+                    for food in root.results : item := Rectangle {
+                        //MAYUSCULAS// ESTADO DEL TOQUE LARGO QUE ABRE LA CONFIRMACIÓN DE BORRADO //
+                        property <bool> holding: false;
+                        property <bool> long-pressed: false;
+                        property <length> start-x: 0px;
+                        property <length> start-y: 0px;
+
+                        height: 56px;
+                        border-radius: 10px;
+                        background: item.holding ? Palette.accent-soft : Palette.bg-card;
+                        border-width: 1px;
+                        border-color: food.id == root.selected-food.id ? Palette.accent : Palette.accent-soft;
+
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            //MAYUSCULAS// 28PX INTERNOS: EL TEXTO TERMINA CLARAMENTE ANTES QUE LA BARRA //
+                            padding-right: 28px;
+                            spacing: 8px;
+
+                            VerticalLayout {
+                                spacing: 2px;
+                                alignment: center;
+
+                                Text {
+                                    text: food.name;
+                                    font-size: 14px;
+                                    font-weight: 600;
+                                    color: Palette.text-primary;
+                                    overflow: elide;
+                                }
+
+                                Text {
+                                    text: food.detail;
+                                    font-size: 11px;
+                                    color: Palette.text-secondary;
+                                    overflow: elide;
+                                }
+                            }
+                        }
+
+                        //MAYUSCULAS// TOQUE CORTO ELIGE; TOQUE LARGO PIDE ELIMINAR DEL CATÁLOGO //
+                        TouchArea {
+                            pointer-event(event) => {
+                                //MAYUSCULAS// UN TOQUE CANCELADO NUNCA DEBE DISPARAR EL BORRADO //
+                                if (event.kind == PointerEventKind.cancel) {
+                                    hold.running = false;
+                                    item.holding = false;
+                                    item.long-pressed = false;
+                                } else if (event.button == PointerEventButton.left) {
+                                    if (event.kind == PointerEventKind.down) {
+                                        item.holding = true;
+                                        item.long-pressed = false;
+                                        item.start-x = self.mouse-x;
+                                        item.start-y = self.mouse-y;
+                                        hold.running = true;
+                                    } else if (event.kind == PointerEventKind.move) {
+                                        //MAYUSCULAS// SI EL DEDO SE DESLIZA, ERA UN SCROLL Y NO UN TOQUE LARGO //
+                                        if (self.mouse-x < item.start-x - 12px
+                                            || self.mouse-x > item.start-x + 12px
+                                            || self.mouse-y < item.start-y - 12px
+                                            || self.mouse-y > item.start-y + 12px) {
+                                            hold.running = false;
+                                            item.holding = false;
+                                            item.long-pressed = false;
+                                        }
+                                    } else if (event.kind == PointerEventKind.up) {
+                                        hold.running = false;
+                                        item.holding = false;
+                                        if (!item.long-pressed) {
+                                            root.food-selected(food.id);
+                                        }
+                                        item.long-pressed = false;
+                                    }
+                                }
+                            }
+                        }
+
+                        //MAYUSCULAS// MEDIO SEGUNDO MANTENIDO DISPARA LA ELIMINACIÓN //
+                        hold := Timer {
+                            interval: 600ms;
+                            running: false;
+
+                            triggered => {
+                                item.holding = false;
+                                item.long-pressed = true;
+                                root.catalog-delete-requested(food.id);
+                            }
+                        }
+                    }
+
+                    //MAYUSCULAS// ESTADO VACÍO CON LA MISMA SALIDA HACIA EL ALTA MANUAL //
+                    if root.results.length == 0 : Text {
+                        text: "No se encontraron alimentos. Prueba con otra palabra o crea uno personalizado.";
+                        font-size: 13px;
+                        color: Palette.text-secondary;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            //MAYUSCULAS// PANEL DE PORCIÓN: SOLO VISIBLE AL ELEGIR UN ALIMENTO //
+            if root.selected-food.id > 0 : Rectangle {
+                border-radius: 12px;
+                background: Palette.bg-card;
+                border-width: 1px;
+                border-color: Palette.accent-soft;
+
+                VerticalLayout {
+                    padding: 12px;
+                    spacing: 8px;
+
+                    Text {
+                        text: root.selected-food.name;
+                        font-size: 14px;
+                        font-weight: 700;
+                        color: Palette.text-primary;
+                        overflow: elide;
+                    }
+
+                    //MAYUSCULAS// LOS ALIMENTOS POR TAMAÑO ELIGEN PEQUEÑA, MEDIANA O GRANDE //
+                    if root.selected-food.portion-type == "size" : HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+
+                        for variant[index] in root.variants : Rectangle {
+                            min-height: 30px;
+                            max-height: 30px;
+                            border-radius: 15px;
+                            background: index == root.selected-variant ? Palette.accent : Palette.bg-app;
+                            border-width: 1px;
+                            border-color: index == root.selected-variant ? Palette.accent : Palette.accent-soft;
+
+                            HorizontalLayout {
+                                padding-left: 12px;
+                                padding-right: 12px;
+                                alignment: center;
+
+                                Text {
+                                    text: variant.size-label;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: index == root.selected-variant ? Palette.on-accent : Palette.text-primary;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            TouchArea {
+                                clicked => {
+                                    root.selected-variant = index;
+                                    root.amount-error = "";
+                                    root.preview-food(
+                                        root.selected-food.id,
+                                        root.amount-text,
+                                        variant.multiplier
+                                    );
+                                }
+                            }
+                        }
+                    }
+
+                    //MAYUSCULAS// CANTIDAD EN GRAMOS, UNIDADES O PORCIONES //
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+
+                        Rectangle {
+                            min-width: 88px;
+                            max-width: 88px;
+                            min-height: 40px;
+                            max-height: 40px;
+                            border-radius: 8px;
+                            background: Palette.bg-app;
+                            border-width: 1px;
+                            border-color: Palette.accent-soft;
+
+                            VerticalLayout {
+                                padding-left: 10px;
+                                padding-right: 10px;
+                                alignment: center;
+
+                                amount-field := TextInput {
+                                    text <=> root.amount-text;
+                                    color: Palette.text-primary;
+                                    font-size: 15px;
+                                    vertical-alignment: center;
+                                    input-type: decimal;
+
+                                    //MAYUSCULAS// CADA TECLA RECALCULA LA VISTA PREVIA EN RUST //
+                                    edited => {
+                                        root.amount-text = self.text;
+                                        root.amount-error = "";
+                                        root.preview-food(
+                                            root.selected-food.id,
+                                            self.text,
+                                            root.portion-multiplier
+                                        );
+                                    }
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: root.selected-food.portion-type == "grams" ? "gramos"
+                                : root.selected-food.portion-type == "unit" ? "unidades" : "porciones";
+                            font-size: 13px;
+                            color: Palette.text-secondary;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    //MAYUSCULAS// VISTA PREVIA O ERROR INLINE, SIN ABRIR OTRO DIÁLOGO //
+                    Text {
+                        text: root.amount-error != "" ? root.amount-error
+                            : root.preview.text == "" ? "—" : root.preview.text;
+                        font-size: 12px;
+                        color: root.amount-error != "" ? Palette.danger : Palette.text-secondary;
+                        wrap: word-wrap;
+                    }
+
+                    //MAYUSCULAS// CONFIRMA LA PORCIÓN Y CIERRA EL DIÁLOGO DESDE RUST //
+                    PrimaryButton {
+                        text: "Añadir";
+                        clicked => {
+                            //MAYUSCULAS// LEE EL TEXTO REAL DEL CAMPO, NO UNA COPIA ANTIGUA //
+                            root.amount-text = amount-field.text;
+
+                            if (!root.amount-ok(amount-field.text)) {
+                                root.amount-error = "Introduce una cantidad válida";
+                            } else {
+                                root.amount-error = "";
+                                root.add(
+                                    root.selected-food.id,
+                                    amount-field.text,
+                                    root.portion-multiplier
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+
+            //MAYUSCULAS// SALIDA SIEMPRE VISIBLE HACIA EL FORMULARIO MANUAL //
+            Rectangle {
+                min-height: 40px;
+                max-height: 40px;
+                border-radius: 10px;
+                background: Palette.bg-card;
+                border-width: 1px;
+                border-color: Palette.accent-soft;
+
+                Text {
+                    text: "+ Crear alimento personalizado";
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: Palette.accent;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+
+                TouchArea {
+                    clicked => {
+                        root.new-custom-food();
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,19 +1,117 @@
-//MAYUSCULAS// PANTALLA DE CONFIGURACIÓN: NÚMERO DE COMIDAS Y SUS NOMBRES //
+//MAYUSCULAS// PANTALLA DE CONFIGURACIÓN: COMIDAS, PERFIL Y METAS //
 
-import { ListView } from "std-widgets.slint";
+import { Palette } from "../theme.slint";
+
 import { PrimaryButton } from "../components/primary_button.slint";
+import { StyledScrollView } from "../components/styled_scrollbar.slint";
+
+//MAYUSCULAS// CHIP DE SELECCIÓN ÚNICA REUTILIZADO EN GÉNERO, ACTIVIDAD Y OBJETIVO //
+component ChoiceChip inherits Rectangle {
+    in property <string> text: "";
+    in property <bool> selected: false;
+
+    callback clicked();
+
+    min-height: 32px;
+    max-height: 32px;
+    border-radius: 16px;
+    background: root.selected ? Palette.accent : Palette.bg-card;
+    border-width: 1px;
+    border-color: root.selected ? Palette.accent : Palette.accent-soft;
+
+    Text {
+        text: root.text;
+        font-size: 12px;
+        font-weight: 600;
+        color: root.selected ? Palette.on-accent : Palette.text-secondary;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+//MAYUSCULAS// CAMPO NUMÉRICO DEL PERFIL CON SU ETIQUETA //
+component ProfileField inherits VerticalLayout {
+    in property <string> label: "";
+    in property <InputType> input-type: number;
+    in property <string> placeholder: "";
+    in-out property <string> value;
+
+    callback changed(string);
+
+    spacing: 4px;
+
+    Text {
+        text: root.label;
+        font-size: 12px;
+        color: Palette.text-secondary;
+    }
+
+    Rectangle {
+        border-radius: 8px;
+        background: Palette.bg-card;
+        border-width: 1px;
+        border-color: Palette.accent-soft;
+        min-height: 40px;
+
+        VerticalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+            alignment: center;
+
+            field := TextInput {
+                text <=> root.value;
+                color: Palette.text-primary;
+                font-size: 14px;
+                input-type: root.input-type;
+
+                edited => {
+                    root.changed(self.text);
+                }
+            }
+        }
+
+        //MAYUSCULAS// PLACEHOLDER DIBUJADO ENCIMA: TEXTINPUT NO LO SOPORTA NATIVAMENTE //
+        if (root.placeholder != "" && root.value == "") : Text {
+            x: 10px;
+            width: parent.width - 20px;
+            height: 100%;
+            text: root.placeholder;
+            font-size: 14px;
+            color: Palette.text-secondary;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
 
 export component SettingsScreen inherits Rectangle {
     //MAYUSCULAS// OCUPA TODO EL ESPACIO QUE LE CEDE LA VENTANA //
     width: 100%;
     height: 100%;
 
-    //MAYUSCULAS// FONDO CREMA MUY CLARO DEFINIDO EN EL DISEÑO DE UI //
-    background: #fdf6f0;
+    //MAYUSCULAS// FONDO DEL TEMA ÚNICO MORADO //
+    background: Palette.bg-app;
 
     //MAYUSCULAS// ESTADO COMPARTIDO CON LA PANTALLA PRINCIPAL //
     in-out property <int> meal-count: 3;
     in-out property <[string]> meal-names;
+
+    //MAYUSCULAS// PERFIL EDITABLE Y RESUMEN DE METAS PUBLICADO POR RUST //
+    in-out property <string> profile-name: "";
+    in-out property <string> profile-age: "30";
+    in-out property <int> profile-gender: 0;
+    in-out property <string> profile-weight: "70";
+    in-out property <string> profile-height: "170";
+    in-out property <int> profile-activity: 2;
+    in-out property <int> profile-goal: 1;
+    in property <string> profile-summary: "";
 
     //MAYUSCULAS// ALTO DEL ÁREA SEGURA SUPERIOR (STATUS BAR, NOTCH) QUE CEDE LA VENTANA //
     in property <length> safe-area-top: 0px;
@@ -21,10 +119,34 @@ export component SettingsScreen inherits Rectangle {
     //MAYUSCULAS// ALTO DEL ÁREA SEGURA INFERIOR (BARRA DE GESTOS) QUE CEDE LA VENTANA //
     in property <length> safe-area-bottom: 0px;
 
-    //MAYUSCULAS// CIERRE SIN GUARDAR, GUARDADO Y AVISO DE CAMBIO DE NÚMERO //
+    //MAYUSCULAS// CIERRE, GUARDADO DE NOMBRES, CAMBIO DE COMIDAS Y PERFIL //
     callback close();
     callback save();
     callback count-changed(int);
+    callback profile-save(string, string, int, string, string, int, int);
+
+    //MAYUSCULAS// GUARDADO AUTOMÁTICO DEL PERFIL CON DEBOUNCE DE 300 MS //
+    public function queue-profile-save() {
+        profile-timer.running = false;
+        profile-timer.running = true;
+    }
+
+    profile-timer := Timer {
+        interval: 300ms;
+        running: false;
+
+        triggered => {
+            root.profile-save(
+                root.profile-name,
+                root.profile-age,
+                root.profile-gender,
+                root.profile-weight,
+                root.profile-height,
+                root.profile-activity,
+                root.profile-goal
+            );
+        }
+    }
 
     VerticalLayout {
         //MAYUSCULAS// BAJA EL CONTENIDO POR DEBAJO DE LA BARRA DE ESTADO DE ANDROID //
@@ -51,12 +173,12 @@ export component SettingsScreen inherits Rectangle {
                     border-radius: 20px;
                     background: transparent;
                     border-width: 1px;
-                    border-color: #f5c4c8;
+                    border-color: Palette.accent-soft;
 
                     Text {
                         text: "←";
                         font-size: 20px;
-                        color: #2d2d2d;
+                        color: Palette.text-primary;
                         horizontal-alignment: center;
                         vertical-alignment: center;
                     }
@@ -72,7 +194,7 @@ export component SettingsScreen inherits Rectangle {
                     text: "Configuración";
                     font-size: 20px;
                     font-weight: 700;
-                    color: #2d2d2d;
+                    color: Palette.text-primary;
                     vertical-alignment: center;
                 }
 
@@ -87,84 +209,357 @@ export component SettingsScreen inherits Rectangle {
             }
         }
 
-        //MAYUSCULAS// SECCIÓN: ELECCIÓN DEL NÚMERO DE COMIDAS POR DÍA //
-        Text {
-            text: "Número de comidas por día";
-            font-size: 14px;
-            color: #6b6b6b;
-        }
+        //MAYUSCULAS// TODO EL CONTENIDO DESPLAZABLE; EL BOTÓN GUARDAR QUEDA FIJO ABAJO //
+        StyledScrollView {
+            vertical-stretch: 1;
+            //MAYUSCULAS// GUTTER AMPLIADO: 24PX MÁS 8PX DE CONTENIDO SEPARAN TODO DE LA BARRA //
+            gutter: 24px;
 
-        HorizontalLayout {
-            spacing: 4px;
+            VerticalLayout {
+                spacing: 12px;
+                //MAYUSCULAS// SEPARA LAS SECCIONES DEL GUTTER DE LA BARRA DE SCROLL //
+                padding-right: 8px;
 
-            for index in 7 : Rectangle {
-                //MAYUSCULAS// CHIP CIRCULAR DE 44 PX QUE SE ENCOGE EN PANTALLAS ESTRECHAS //
-                min-width: 0;
-                preferred-width: 44px;
-                max-width: 44px;
-                min-height: 44px;
-                max-height: 44px;
-                border-radius: 22px;
-                background: index + 1 == root.meal-count ? #e85a71 : #ffffff;
-                border-width: 1px;
-                border-color: #f5c4c8;
-
+                //MAYUSCULAS// SECCIÓN: ELECCIÓN DEL NÚMERO DE COMIDAS POR DÍA //
                 Text {
-                    text: (index + 1);
-                    font-size: 16px;
-                    font-weight: 600;
-                    color: index + 1 == root.meal-count ? #ffffff : #2d2d2d;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
+                    text: "Número de comidas por día";
+                    font-size: 14px;
+                    color: Palette.text-secondary;
                 }
 
-                TouchArea {
-                    clicked => {
-                        root.meal-count = index + 1;
-                        root.count-changed(index + 1);
+                //MAYUSCULAS// FILA DE CHIPS CENTRADA CON SPACING FIJO //
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 8px;
+
+                    for index in 7 : Rectangle {
+                        min-width: 44px;
+                        max-width: 44px;
+                        min-height: 44px;
+                        max-height: 44px;
+                        border-radius: 22px;
+                        background: index + 1 == root.meal-count ? Palette.accent : Palette.bg-card;
+                        border-width: 1px;
+                        border-color: Palette.accent-soft;
+
+                        Text {
+                            text: (index + 1);
+                            font-size: 16px;
+                            font-weight: 600;
+                            color: index + 1 == root.meal-count ? Palette.on-accent : Palette.text-primary;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+
+                        TouchArea {
+                            clicked => {
+                                root.meal-count = index + 1;
+                                root.count-changed(index + 1);
+                            }
+                        }
                     }
                 }
-            }
-        }
 
-        //MAYUSCULAS// SECCIÓN: NOMBRES EDITABLES DE CADA COMIDA //
-        Text {
-            text: "Nombres de las comidas";
-            font-size: 14px;
-            color: #6b6b6b;
-        }
+                //MAYUSCULAS// SECCIÓN: NOMBRES EDITABLES DE CADA COMIDA //
+                Text {
+                    text: "Nombres de las comidas";
+                    font-size: 14px;
+                    color: Palette.text-secondary;
+                }
 
-        ListView {
-            vertical-stretch: 1;
+                for meal-name[index] in root.meal-names : Rectangle {
+                    //MAYUSCULAS// EL ALTO INCLUYE EL HUECO DE 12 PX ENTRE CAMPOS //
+                    height: 56px;
+                    background: transparent;
 
-            for meal-name[index] in root.meal-names : Rectangle {
-                //MAYUSCULAS// EL ALTO INCLUYE EL HUECO DE 12 PX ENTRE CAMPOS //
-                height: 56px;
-                background: transparent;
+                    VerticalLayout {
+                        padding-bottom: 12px;
 
-                VerticalLayout {
-                    padding-bottom: 12px;
+                        Rectangle {
+                            border-radius: 12px;
+                            background: Palette.bg-card;
+                            border-width: 1px;
+                            border-color: Palette.accent-soft;
+                            min-height: 44px;
 
-                    Rectangle {
-                        border-radius: 12px;
-                        background: #ffffff;
-                        border-width: 1px;
-                        border-color: #f5c4c8;
-                        min-height: 44px;
+                            VerticalLayout {
+                                padding-left: 12px;
+                                padding-right: 12px;
+                                alignment: center;
 
-                        VerticalLayout {
-                            padding-left: 12px;
-                            padding-right: 12px;
-                            alignment: center;
-
-                            field := TextInput {
-                                text: meal-name;
-                                color: #2d2d2d;
-                                font-size: 14px;
-                                edited => {
-                                    root.meal-names[index] = field.text;
+                                field := TextInput {
+                                    text: meal-name;
+                                    color: Palette.text-primary;
+                                    font-size: 14px;
+                                    edited => {
+                                        root.meal-names[index] = field.text;
+                                    }
                                 }
                             }
+                        }
+                    }
+                }
+
+                //MAYUSCULAS// DIVISOR VISUAL CON 8PX DE AIRE: 32PX ENTRE AMBAS SECCIONES //
+                Rectangle {
+                    min-height: 8px;
+                    max-height: 8px;
+                    background: transparent;
+
+                    Rectangle {
+                        y: 3px;
+                        width: 100%;
+                        min-height: 1px;
+                        max-height: 1px;
+                        background: Palette.accent-soft;
+                    }
+                }
+
+                //MAYUSCULAS// SECCIÓN: PERFIL Y METAS PERSONALES //
+                Text {
+                    text: "Perfil y metas";
+                    font-size: 16px;
+                    font-weight: 700;
+                    color: Palette.text-primary;
+                }
+
+                Text {
+                    text: "Estos datos calculan tus metas diarias de calorías y macros.";
+                    font-size: 12px;
+                    color: Palette.text-secondary;
+                    wrap: word-wrap;
+                }
+
+                //MAYUSCULAS// NOMBRE OPCIONAL: SI ESTÁ VACÍO NO HAY SALUDO EN LA PANTALLA PRINCIPAL //
+                ProfileField {
+                    label: "Nombre (opcional)";
+                    input-type: text;
+                    placeholder: "Tu nombre";
+                    value <=> root.profile-name;
+                    changed(text) => {
+                        root.profile-name = text;
+                        root.queue-profile-save();
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+
+                    ProfileField {
+                        label: "Edad";
+                        input-type: number;
+                        value <=> root.profile-age;
+                        horizontal-stretch: 1;
+                        changed(text) => {
+                            root.profile-age = text;
+                            root.queue-profile-save();
+                        }
+                    }
+
+                    ProfileField {
+                        label: "Peso (kg)";
+                        input-type: decimal;
+                        value <=> root.profile-weight;
+                        horizontal-stretch: 1;
+                        changed(text) => {
+                            root.profile-weight = text;
+                            root.queue-profile-save();
+                        }
+                    }
+
+                    ProfileField {
+                        label: "Altura (cm)";
+                        input-type: decimal;
+                        value <=> root.profile-height;
+                        horizontal-stretch: 1;
+                        changed(text) => {
+                            root.profile-height = text;
+                            root.queue-profile-save();
+                        }
+                    }
+                }
+
+                Text {
+                    text: "Género";
+                    font-size: 14px;
+                    color: Palette.text-secondary;
+                }
+
+                HorizontalLayout {
+                    spacing: 6px;
+
+                    ChoiceChip {
+                        text: "Masculino";
+                        selected: root.profile-gender == 0;
+                        horizontal-stretch: 1;
+                        clicked => {
+                            root.profile-gender = 0;
+                            root.queue-profile-save();
+                        }
+                    }
+
+                    ChoiceChip {
+                        text: "Femenino";
+                        selected: root.profile-gender == 1;
+                        horizontal-stretch: 1;
+                        clicked => {
+                            root.profile-gender = 1;
+                            root.queue-profile-save();
+                        }
+                    }
+
+                    ChoiceChip {
+                        text: "Otro";
+                        selected: root.profile-gender == 2;
+                        horizontal-stretch: 1;
+                        clicked => {
+                            root.profile-gender = 2;
+                            root.queue-profile-save();
+                        }
+                    }
+                }
+
+                Text {
+                    text: "Nivel de actividad";
+                    font-size: 14px;
+                    color: Palette.text-secondary;
+                }
+
+                HorizontalLayout {
+                    spacing: 6px;
+
+                    ChoiceChip {
+                        text: "Sedentario";
+                        selected: root.profile-activity == 0;
+                        horizontal-stretch: 1;
+                        clicked => {
+                            root.profile-activity = 0;
+                            root.queue-profile-save();
+                        }
+                    }
+
+                    ChoiceChip {
+                        text: "Ligero";
+                        selected: root.profile-activity == 1;
+                        horizontal-stretch: 1;
+                        clicked => {
+                            root.profile-activity = 1;
+                            root.queue-profile-save();
+                        }
+                    }
+
+                    ChoiceChip {
+                        text: "Moderado";
+                        selected: root.profile-activity == 2;
+                        horizontal-stretch: 1;
+                        clicked => {
+                            root.profile-activity = 2;
+                            root.queue-profile-save();
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 6px;
+
+                    ChoiceChip {
+                        text: "Intenso";
+                        selected: root.profile-activity == 3;
+                        horizontal-stretch: 1;
+                        clicked => {
+                            root.profile-activity = 3;
+                            root.queue-profile-save();
+                        }
+                    }
+
+                    ChoiceChip {
+                        text: "Muy intenso";
+                        selected: root.profile-activity == 4;
+                        horizontal-stretch: 1;
+                        clicked => {
+                            root.profile-activity = 4;
+                            root.queue-profile-save();
+                        }
+                    }
+                }
+
+                Text {
+                    text: "Objetivo";
+                    font-size: 14px;
+                    color: Palette.text-secondary;
+                }
+
+                HorizontalLayout {
+                    spacing: 6px;
+
+                    ChoiceChip {
+                        text: "Bajar peso";
+                        selected: root.profile-goal == 0;
+                        horizontal-stretch: 1;
+                        clicked => {
+                            root.profile-goal = 0;
+                            root.queue-profile-save();
+                        }
+                    }
+
+                    ChoiceChip {
+                        text: "Mantener";
+                        selected: root.profile-goal == 1;
+                        horizontal-stretch: 1;
+                        clicked => {
+                            root.profile-goal = 1;
+                            root.queue-profile-save();
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 6px;
+
+                    ChoiceChip {
+                        text: "Subir peso";
+                        selected: root.profile-goal == 2;
+                        horizontal-stretch: 1;
+                        clicked => {
+                            root.profile-goal = 2;
+                            root.queue-profile-save();
+                        }
+                    }
+
+                    ChoiceChip {
+                        text: "Ganar músculo";
+                        selected: root.profile-goal == 3;
+                        horizontal-stretch: 1;
+                        clicked => {
+                            root.profile-goal = 3;
+                            root.queue-profile-save();
+                        }
+                    }
+                }
+
+                //MAYUSCULAS// RESUMEN CALCULADO EN RUST, ACTUALIZADO EN VIVO //
+                Rectangle {
+                    border-radius: 12px;
+                    background: Palette.bg-card;
+                    border-width: 1px;
+                    border-color: Palette.accent-soft;
+
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 2px;
+
+                        Text {
+                            text: "Meta diaria";
+                            font-size: 12px;
+                            color: Palette.text-secondary;
+                        }
+
+                        Text {
+                            text: root.profile-summary;
+                            font-size: 16px;
+                            font-weight: 700;
+                            color: Palette.accent;
+                            wrap: word-wrap;
                         }
                     }
                 }

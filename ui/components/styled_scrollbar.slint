@@ -1,0 +1,104 @@
+//MAYUSCULAS// SCROLL VERTICAL CON BARRA PROPIA REDONDEADA Y FADE AL SCROLLEAR //
+
+import { Palette } from "../theme.slint";
+
+import { ScrollView } from "std-widgets.slint";
+
+export component StyledScrollView inherits Rectangle {
+    //MAYUSCULAS// GUTTER DERECHO CONFIGURABLE: 16PX POR DEFECTO, AMPLIABLE POR PANTALLA //
+    in property <length> gutter: 16px;
+
+    //MAYUSCULAS// ESTADO DE SCROLL COMPARTIDO CON EL SCROLLVIEW NATIVO //
+    in-out property <length> content-y <=> scroll.content-y;
+    in-out property <length> content-height <=> scroll.content-height;
+    out property <length> visible-height <=> scroll.visible-height;
+
+    callback scrolled <=> scroll.scrolled;
+
+    //MAYUSCULAS// RECORRIDO MÁXIMO: CERO SI TODO EL CONTENIDO YA CABE //
+    property <length> maximum: max(0px, scroll.content-height - scroll.visible-height);
+
+    //MAYUSCULAS// VERDADERO MIENTRAS SE SCROLLEA; CONTROLA LA OPACIDAD //
+    property <bool> active: false;
+
+    clip: true;
+
+    //MAYUSCULAS// EL CONTENIDO NO PISA LA BARRA: EL ANCHO SE REDUCE SEGÚN EL GUTTER //
+    scroll := ScrollView {
+        width: root.width - root.gutter;
+        height: 100%;
+        vertical-scrollbar-policy: always-off;
+        horizontal-scrollbar-policy: always-off;
+
+        @children
+    }
+
+    //MAYUSCULAS// CADA MOVIMIENTO REINICIA EL TEMPORIZADOR DEL FADE //
+    changed content-y => {
+        root.active = true;
+        fade.running = false;
+        fade.running = true;
+    }
+
+    fade := Timer {
+        interval: 700ms;
+        running: false;
+
+        triggered => {
+            root.active = false;
+        }
+    }
+
+    //MAYUSCULAS// LA BARRA SOLO EXISTE SI HAY CONTENIDO QUE DESPLAZAR //
+    if (root.maximum > 0px) : Rectangle {
+        x: root.width - self.width;
+        y: 2px;
+        width: 12px;
+        height: root.height - 4px;
+        background: transparent;
+
+        //MAYUSCULAS// ZONA TÁCTIL DE 12PX DENTRO DEL GUTTER: NO TAPA EL CONTENIDO //
+        touch := TouchArea {
+            property <length> start-y;
+            property <length> start-content;
+
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.left
+                    && event.kind == PointerEventKind.down) {
+                    self.start-y = self.mouse-y;
+                    self.start-content = root.content-y;
+                }
+            }
+
+            //MAYUSCULAS// ARRASTRE DE LA BARRA CON EL RECORRIDO ACOTADO //
+            moved => {
+                if (self.pressed && root.maximum > 0px) {
+                    root.content-y = max(-root.maximum, min(0px,
+                        self.start-content - (self.mouse-y - self.start-y)
+                            * (root.maximum / max(1px, track.height - handle.height))));
+                }
+            }
+        }
+
+        //MAYUSCULAS// TRACK INVISIBLE DE 6PX, A 2PX DEL BORDE DERECHO //
+        track := Rectangle {
+            x: parent.width - self.width - 3px;
+            width: 6px;
+            height: parent.height;
+            background: transparent;
+
+            //MAYUSCULAS// HANDLE REDONDEADO CON ALTO PROPORCIONAL AL CONTENIDO //
+            handle := Rectangle {
+                width: 100%;
+                height: min(track.height, max(24px,
+                    track.height * (scroll.visible-height / scroll.content-height)));
+                y: (track.height - self.height) * (-root.content-y / root.maximum);
+                border-radius: 3px;
+                background: Palette.accent;
+                opacity: root.active ? 0.7 : 0.4;
+
+                animate opacity { duration: 300ms; }
+            }
+        }
+    }
+}

@@ -1,5 +1,7 @@
 //MAYUSCULAS// BOTÓN PRINCIPAL CON LA PALETA DE ACENTO DE LA APP //
 
+import { Palette } from "../theme.slint";
+
 export component PrimaryButton inherits Rectangle {
     in property <string> text: "";
 
@@ -9,11 +11,11 @@ export component PrimaryButton inherits Rectangle {
     min-height: 48px;
     max-height: 48px;
     border-radius: 12px;
-    background: #e85a71;
+    background: Palette.accent;
 
     Text {
         text: root.text;
-        color: #ffffff;
+        color: Palette.on-accent;
         font-size: 16px;
         font-weight: 600;
         horizontal-alignment: center;

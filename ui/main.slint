@@ -2,11 +2,15 @@
 
 import { SplashScreen } from "screens/splash.slint";
 import { MainScreen } from "screens/main_screen.slint";
+import { CalendarScreen } from "screens/calendar_screen.slint";
+import { DaySummaryScreen } from "screens/day_summary_screen.slint";
 import { MealDetailScreen } from "screens/meal_detail.slint";
 import { SettingsScreen } from "screens/settings.slint";
 import { FoodFormDialog } from "components/food_form_dialog.slint";
+import { FoodSearchDialog } from "components/food_search_dialog.slint";
 import { DeleteConfirm } from "components/delete_confirm.slint";
-import { DailyRow, FeedbackRow, FoodDraft, MealRow } from "models.slint";
+import { CatalogDeleteConfirm } from "components/catalog_delete_confirm.slint";
+import { DailyRow, DayCardRow, FeedbackRow, FoodDraft, FoodPreview, FoodRow, FoodVariantRow, MealRow, SummaryDayRow, SummaryMealRow } from "models.slint";
 
 export component MainWindow inherits Window {
     title: "Fragolina";
@@ -20,10 +24,19 @@ export component MainWindow inherits Window {
     in-out property <[string]> meal-names;
 
     //MAYUSCULAS// DATOS DEL DÍA PUBLICADOS POR RUST, SIEMPRE CON MEAL-INDEX EXPLÍCITO //
-    in-out property <string> current-date: "";
+    in-out property <string> long-date: "";
     in-out property <[MealRow]> meals;
     in-out property <DailyRow> daily;
     in-out property <[FeedbackRow]> daily-feedback;
+    in-out property <[DayCardRow]> calendar-days;
+    in-out property <SummaryDayRow> summary-day;
+    in-out property <[SummaryMealRow]> summary-meals;
+    in-out property <string> summary-date: "";
+    in-out property <bool> summary-has-entries: false;
+
+    //MAYUSCULAS// VISIBILIDAD DE LAS PANTALLAS DE CALENDARIO Y RESUMEN //
+    in-out property <bool> calendar-open: false;
+    in-out property <bool> day-summary-open: false;
 
     //MAYUSCULAS// NAVEGACIÓN: QUÉ COMIDA ESTÁ ABIERTA Y SI EL DETALLE ES VISIBLE //
     property <bool> meal-open: false;
@@ -36,15 +49,54 @@ export component MainWindow inherits Window {
     in-out property <int> food-form-entry: -1;
     in-out property <FoodDraft> food-form-draft;
 
+    //MAYUSCULAS// ESTADO DEL BUSCADOR DE ALIMENTOS DEL CATÁLOGO //
+    in-out property <bool> search-open: false;
+    in-out property <int> search-meal: -1;
+    in-out property <string> search-meal-name: "";
+    in-out property <[FoodRow]> search-results;
+    in-out property <[string]> search-categories;
+    in-out property <int> search-category: 0;
+    in-out property <FoodRow> search-selected;
+    in-out property <[FoodVariantRow]> search-variants;
+    in-out property <int> search-variant: 1;
+    in-out property <string> search-amount: "";
+    in-out property <FoodPreview> search-preview;
+
+    //MAYUSCULAS// ESTADO DEL MODAL DE BORRADO DEL CATÁLOGO //
+    in-out property <bool> catalog-delete-open: false;
+    in-out property <string> catalog-delete-name: "";
+    in-out property <int> catalog-delete-food: -1;
+
     //MAYUSCULAS// ESTADO DEL MODAL DE CONFIRMACIÓN DE BORRADO //
     in-out property <bool> delete-open: false;
     in-out property <string> delete-name: "";
     in-out property <int> delete-meal: -1;
     in-out property <int> delete-entry: -1;
 
+    //MAYUSCULAS// PERFIL DEL USUARIO Y RESUMEN DE METAS PUBLICADO POR RUST //
+    in-out property <string> profile-name: "";
+    in-out property <string> profile-age: "30";
+    in-out property <int> profile-gender: 0;
+    in-out property <string> profile-weight: "70";
+    in-out property <string> profile-height: "170";
+    in-out property <int> profile-activity: 2;
+    in-out property <int> profile-goal: 1;
+    in property <string> profile-summary: "";
+
     //MAYUSCULAS// CALLBACKS HACIA RUST PARA RECALCULAR, GUARDAR Y BORRAR //
     callback resize-meals(int);
     callback save-settings();
+    callback save-profile(string, string, int, string, string, int, int);
+    callback open-calendar();
+    callback open-day-summary(string);
+    callback open-food-search(int);
+    callback search-foods(string, int);
+    callback select-food(int);
+    callback add-catalog-food(int, string, float);
+    callback amount-ok(string) -> bool;
+    callback preview-catalog-food(int, string, float);
+    callback open-catalog-delete-confirm(int);
+    callback delete-catalog-food(int);
     callback open-add-food(int);
     callback open-edit-food(int, int);
     callback open-delete-confirm(int, int);
@@ -59,10 +111,15 @@ export component MainWindow inherits Window {
 
     //MAYUSCULAS// CAPA BASE: PANTALLA PRINCIPAL DEL DÍA //
     main-screen := MainScreen {
-        date: root.current-date;
+        date: root.long-date;
         daily: root.daily;
         daily-feedback: root.daily-feedback;
         meals: root.meals;
+        user-name: root.profile-name;
+
+        open-calendar => {
+            root.open-calendar();
+        }
 
         //MAYUSCULAS// CEDE EL ÁREA SEGURA SUPERIOR DEL DISPOSITIVO A LA PANTALLA //
         safe-area-top: root.safe-area-insets.top;
@@ -98,7 +155,7 @@ export component MainWindow inherits Window {
         }
 
         add-food => {
-            root.open-add-food(root.open-meal-index);
+            root.open-food-search(root.open-meal-index);
         }
 
         edit-food(meal, entry) => {
@@ -110,6 +167,43 @@ export component MainWindow inherits Window {
         }
     }
 
+    //MAYUSCULAS// CAPA DE CALENDARIO: LISTA DE DÍAS PASADOS, SOLO LECTURA //
+    calendar-screen := CalendarScreen {
+        visible: root.calendar-open;
+        days: root.calendar-days;
+
+        //MAYUSCULAS// CEDE EL ÁREA SEGURA SUPERIOR DEL DISPOSITIVO A LA PANTALLA //
+        safe-area-top: root.safe-area-insets.top;
+        //MAYUSCULAS// CEDE EL ÁREA SEGURA INFERIOR DEL DISPOSITIVO A LA PANTALLA //
+        safe-area-bottom: root.safe-area-insets.bottom;
+
+        close => {
+            root.calendar-open = false;
+        }
+
+        open-day-summary(date) => {
+            root.open-day-summary(date);
+        }
+    }
+
+    //MAYUSCULAS// CAPA DE RESUMEN: DETALLE NO EDITABLE DE UN DÍA PASADO //
+    day-summary-screen := DaySummaryScreen {
+        visible: root.day-summary-open;
+        date: root.summary-date;
+        summary: root.summary-day;
+        meals: root.summary-meals;
+        has-entries: root.summary-has-entries;
+
+        //MAYUSCULAS// CEDE EL ÁREA SEGURA SUPERIOR DEL DISPOSITIVO A LA PANTALLA //
+        safe-area-top: root.safe-area-insets.top;
+        //MAYUSCULAS// CEDE EL ÁREA SEGURA INFERIOR DEL DISPOSITIVO A LA PANTALLA //
+        safe-area-bottom: root.safe-area-insets.bottom;
+
+        close => {
+            root.day-summary-open = false;
+        }
+    }
+
     //MAYUSCULAS// CAPA INTERMEDIA: CONFIGURACIÓN, OCULTA HASTA QUE SE ABRE //
     settings-screen := SettingsScreen {
         visible: !root.settings-hidden;
@@ -117,6 +211,14 @@ export component MainWindow inherits Window {
         animate opacity { duration: 300ms; easing: ease-in-out; }
         meal-count <=> root.meal-count;
         meal-names: root.meal-names;
+        profile-name <=> root.profile-name;
+        profile-age <=> root.profile-age;
+        profile-gender <=> root.profile-gender;
+        profile-weight <=> root.profile-weight;
+        profile-height <=> root.profile-height;
+        profile-activity <=> root.profile-activity;
+        profile-goal <=> root.profile-goal;
+        profile-summary: root.profile-summary;
 
         //MAYUSCULAS// CEDE EL ÁREA SEGURA SUPERIOR DEL DISPOSITIVO A LA PANTALLA //
         safe-area-top: root.safe-area-insets.top;
@@ -127,6 +229,11 @@ export component MainWindow inherits Window {
             root.resize-meals(count);
         }
 
+        //MAYUSCULAS// EL PERFIL SE GUARDA CON DEBOUNCE Y RECALCULA LAS METAS //
+        profile-save(name, age, gender, weight, height, activity, goal) => {
+            root.save-profile(name, age, gender, weight, height, activity, goal);
+        }
+
         close => {
             root.settings-open = false;
         }
@@ -134,6 +241,55 @@ export component MainWindow inherits Window {
         save => {
             root.save-settings();
             root.settings-open = false;
+        }
+    }
+
+    //MAYUSCULAS// DIÁLOGO DE BÚSQUEDA EN EL CATÁLOGO, CREADO SOLO AL ABRIRSE //
+    if root.search-open : FoodSearchDialog {
+        meal-index: root.search-meal;
+        meal-name: root.search-meal-name;
+        results: root.search-results;
+        categories: root.search-categories;
+        selected-category <=> root.search-category;
+        selected-food: root.search-selected;
+        variants: root.search-variants;
+        selected-variant <=> root.search-variant;
+        amount-text <=> root.search-amount;
+        preview: root.search-preview;
+
+        close => {
+            root.search-open = false;
+        }
+
+        search(text, category) => {
+            root.search-foods(text, category);
+        }
+
+        food-selected(food) => {
+            root.select-food(food);
+        }
+
+        add(food, amount, multiplier) => {
+            root.add-catalog-food(food, amount, multiplier);
+        }
+
+        amount-ok(text) => {
+            return root.amount-ok(text);
+        }
+
+        preview-food(food, amount, multiplier) => {
+            root.preview-catalog-food(food, amount, multiplier);
+        }
+
+        //MAYUSCULAS// EL TOQUE LARGO SOLO PIDE CONFIRMACIÓN; NO BORRA DIRECTO //
+        catalog-delete-requested(food) => {
+            root.open-catalog-delete-confirm(food);
+        }
+
+        //MAYUSCULAS// EL ALTA MANUAL SE ABRE CON LA MISMA COMIDA DESTINO //
+        new-custom-food => {
+            root.search-open = false;
+            root.open-add-food(root.search-meal);
         }
     }
 
@@ -162,6 +318,19 @@ export component MainWindow inherits Window {
 
         confirm => {
             root.delete-food(root.delete-meal, root.delete-entry);
+        }
+    }
+
+    //MAYUSCULAS// CONFIRMACIÓN DEL BORRADO DEL CATÁLOGO, ENCIMA DEL BUSCADOR //
+    if root.catalog-delete-open : CatalogDeleteConfirm {
+        name: root.catalog-delete-name;
+
+        cancel => {
+            root.catalog-delete-open = false;
+        }
+
+        confirm => {
+            root.delete-catalog-food(root.catalog-delete-food);
         }
     }
 

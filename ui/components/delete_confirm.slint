@@ -1,5 +1,7 @@
 //MAYUSCULAS// MODAL DE CONFIRMACIÓN PARA ELIMINAR UN ALIMENTO //
 
+import { Palette } from "../theme.slint";
+
 export component DeleteConfirm inherits Rectangle {
     //MAYUSCULAS// NOMBRE DEL ALIMENTO QUE SE VA A ELIMINAR //
     in property <string> name;
@@ -19,7 +21,7 @@ export component DeleteConfirm inherits Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         border-radius: 16px;
-        background: #fdf6f0;
+        background: Palette.bg-app;
 
         VerticalLayout {
             padding: 20px;
@@ -29,7 +31,7 @@ export component DeleteConfirm inherits Rectangle {
                 text: "¿Eliminar '" + root.name + "'?";
                 font-size: 16px;
                 font-weight: 600;
-                color: #2d2d2d;
+                color: Palette.text-primary;
                 wrap: word-wrap;
                 vertical-stretch: 1;
             }
@@ -43,13 +45,13 @@ export component DeleteConfirm inherits Rectangle {
                     min-height: 48px;
                     max-height: 48px;
                     border-radius: 12px;
-                    background: #ffffff;
+                    background: Palette.bg-card;
                     border-width: 1px;
-                    border-color: #f5c4c8;
+                    border-color: Palette.accent-soft;
 
                     Text {
                         text: "Cancelar";
-                        color: #2d2d2d;
+                        color: Palette.text-primary;
                         font-size: 16px;
                         font-weight: 600;
                         horizontal-alignment: center;
@@ -69,11 +71,11 @@ export component DeleteConfirm inherits Rectangle {
                     min-height: 48px;
                     max-height: 48px;
                     border-radius: 12px;
-                    background: #b23a48;
+                    background: Palette.danger;
 
                     Text {
                         text: "Eliminar";
-                        color: #ffffff;
+                        color: Palette.on-accent;
                         font-size: 16px;
                         font-weight: 600;
                         horizontal-alignment: center;

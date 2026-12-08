@@ -1,5 +1,8 @@
 //MAYUSCULAS// PANTALLA DE ARRANQUE DE 3 SEGUNDOS //
 
+//MAYUSCULAS// FUENTE PIXEL RETRO EMBEBIDA EN EL BINARIO //
+import "../fonts/PressStart2P-Regular.ttf";
+
 export component SplashScreen inherits Rectangle {
     //MAYUSCULAS// OCUPA TODO EL ESPACIO QUE LE CEDE LA VENTANA //
     width: 100%;
@@ -14,28 +17,61 @@ export component SplashScreen inherits Rectangle {
     VerticalLayout {
         alignment: center;
         padding: 32px;
-        spacing: 12px;
+        spacing: 16px;
 
-        Text {
-            text: "🍓";
-            font-size: 64px;
-            horizontal-alignment: center;
+        //MAYUSCULAS// LOGO VECTORIAL ESTILO STICKER: CONTORNO NEGRO Y BORDE BLANCO //
+        HorizontalLayout {
+            alignment: center;
+
+            Image {
+                source: @image-url("../assets/strawberry.svg");
+                width: 96px;
+                height: 96px;
+                image-fit: contain;
+            }
         }
 
-        Text {
-            text: "Fragolina";
-            font-family: "monospace";
-            font-size: 40px;
-            font-weight: 700;
-            color: #ffffff;
-            horizontal-alignment: center;
+        //MAYUSCULAS// TÍTULO VERDE NEÓN CON GLOW SIMULADO: TEXTO DUPLICADO DETRÁS //
+        Rectangle {
+            height: 28px;
+            background: transparent;
+
+            //MAYUSCULAS// COPIA DESPLAZADA 2PX CON OPACIDAD BAJA PARA SIMULAR EL GLOW DE LOS 80S //
+            Text {
+                x: 2px;
+                y: 2px;
+                width: parent.width;
+                height: 24px;
+                text: "Fragolina";
+                font-family: "Press Start 2P";
+                font-size: 24px;
+                color: #00ff88;
+                opacity: 0.3;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            //MAYUSCULAS// TÍTULO PRINCIPAL CON LA FUENTE PIXEL DE LOS 80S //
+            Text {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: 24px;
+                text: "Fragolina";
+                font-family: "Press Start 2P";
+                font-size: 24px;
+                color: #00ff88;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
         }
 
+        //MAYUSCULAS// SUBTÍTULO BLANCO EN MONOSPACE //
         Text {
             text: "Tu diario de macros";
             font-family: "monospace";
             font-size: 14px;
-            color: #cccccc;
+            color: #ffffff;
             horizontal-alignment: center;
         }
     }

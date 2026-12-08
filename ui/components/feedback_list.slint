@@ -1,6 +1,70 @@
 //MAYUSCULAS// TARJETA ÚNICA DE FEEDBACK PARA EL DÍA Y PARA CADA COMIDA //
 
+import { Palette } from "../theme.slint";
+
 import { FeedbackRow } from "../models.slint";
+
+//MAYUSCULAS// CUERPO REUTILIZABLE: LISTA DE MENSAJES CON SU BORDE DE NIVEL //
+component FeedbackBody inherits VerticalLayout {
+    in property <[FeedbackRow]> messages;
+    in property <int> shown: 0;
+    in property <bool> compact: false;
+
+    padding: 12px;
+    spacing: 4px;
+    alignment: start;
+
+    //MAYUSCULAS// SE RECORREN SOLO LOS MENSAJES VISIBLES, SIN HUECOS NI VISIBLE //
+    for index in root.shown : Rectangle {
+        background: transparent;
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            //MAYUSCULAS// BORDE IZQUIERDO CON EL COLOR DEL NIVEL DEL MENSAJE //
+            Rectangle {
+                min-width: 3px;
+                max-width: 3px;
+                vertical-stretch: 1;
+                background: root.messages[index].level == 1 ? Palette.success
+                    : root.messages[index].level == 2 ? Palette.warning : Palette.text-secondary;
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 2px;
+                alignment: start;
+
+                //MAYUSCULAS// ICONO SEGÚN EL NIVEL Y TEXTO PRINCIPAL DEL MENSAJE //
+                Text {
+                    text: (root.messages[index].level == 1 ? "✓ "
+                        : root.messages[index].level == 2 ? "⚠ " : "• ")
+                        + root.messages[index].title;
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: root.messages[index].level == 0 ? Palette.text-secondary : Palette.text-primary;
+                    wrap: word-wrap;
+                }
+
+                //MAYUSCULAS// DETALLE DEL MENSAJE, EN GRIS Y TAMAÑO MENOR //
+                if (root.messages[index].detail != "") : Text {
+                    text: root.messages[index].detail;
+                    font-size: 11px;
+                    color: Palette.text-secondary;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+
+    //MAYUSCULAS// RESUMEN DE LOS MENSAJES QUE NO CABEN EN MODO COMPACTO //
+    if (root.compact && root.messages.length > root.shown) : Text {
+        text: "+" + (root.messages.length - root.shown) + " más";
+        font-size: 11px;
+        font-weight: 600;
+        color: Palette.text-secondary;
+    }
+}
 
 export component FeedbackList inherits Rectangle {
     //MAYUSCULAS// MENSAJES YA FILTRADOS POR EL PADRE: DÍA O COMIDA //
@@ -15,62 +79,15 @@ export component FeedbackList inherits Rectangle {
         : root.messages.length;
 
     border-radius: 12px;
-    background: #ffffff;
+    background: Palette.bg-card;
 
-    VerticalLayout {
-        padding: 12px;
-        spacing: 4px;
-        alignment: start;
+    //MAYUSCULAS// NO SE ESTIRA EN EL LAYOUT: SU ALTO ES SIEMPRE EL DEL CONTENIDO //
+    vertical-stretch: 0;
 
-        //MAYUSCULAS// SE RECORREN SOLO LOS MENSAJES VISIBLES, SIN HUECOS NI VISIBLE //
-        for index in root.shown : Rectangle {
-            background: transparent;
-
-            HorizontalLayout {
-                spacing: 8px;
-
-                //MAYUSCULAS// BORDE IZQUIERDO CON EL COLOR DEL NIVEL DEL MENSAJE //
-                Rectangle {
-                    min-width: 3px;
-                    max-width: 3px;
-                    vertical-stretch: 1;
-                    background: root.messages[index].level == 1 ? #7cc576
-                        : root.messages[index].level == 2 ? #e85a71 : #6b6b6b;
-                }
-
-                VerticalLayout {
-                    horizontal-stretch: 1;
-                    spacing: 2px;
-                    alignment: start;
-
-                    //MAYUSCULAS// ICONO SEGÚN EL NIVEL Y TEXTO PRINCIPAL DEL MENSAJE //
-                    Text {
-                        text: (root.messages[index].level == 1 ? "✓ "
-                            : root.messages[index].level == 2 ? "⚠ " : "• ")
-                            + root.messages[index].title;
-                        font-size: 13px;
-                        font-weight: 600;
-                        color: root.messages[index].level == 0 ? #6b6b6b : #2d2d2d;
-                        wrap: word-wrap;
-                    }
-
-                    //MAYUSCULAS// DETALLE DEL MENSAJE, EN GRIS Y TAMAÑO MENOR //
-                    if (root.messages[index].detail != "") : Text {
-                        text: root.messages[index].detail;
-                        font-size: 11px;
-                        color: #6b6b6b;
-                        wrap: word-wrap;
-                    }
-                }
-            }
-        }
-
-        //MAYUSCULAS// RESUMEN DE LOS MENSAJES QUE NO CABEN EN MODO COMPACTO //
-        if (root.compact && root.messages.length > root.shown) : Text {
-            text: "+" + (root.messages.length - root.shown) + " más";
-            font-size: 11px;
-            font-weight: 600;
-            color: #6b6b6b;
-        }
+    //MAYUSCULAS// UN ÚNICO HIJO: LA ALTURA SE ADAPTA SIEMPRE AL CONTENIDO //
+    FeedbackBody {
+        messages: root.messages;
+        shown: root.shown;
+        compact: root.compact;
     }
 }

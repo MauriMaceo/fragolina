@@ -3,6 +3,7 @@
 use super::date;
 use super::feedback;
 use super::models::{DailyFeedback, FeedbackLevel, FoodEntry, MealTotals, MealView};
+use super::targets::{self, Targets};
 
 //MAYUSCULAS// LÍMITES DE COMIDAS POR DÍA QUE LA UI PERMITE ELEGIR //
 pub const MIN_MEALS: i32 = 1;
@@ -15,6 +16,8 @@ pub const DEFAULT_MEAL_COUNT: i32 = 3;
 pub struct AppState {
     current_date: String,
     meal_count: i32,
+    //MAYUSCULAS// METAS DIARIAS CALCULADAS DESDE EL PERFIL DEL USUARIO //
+    targets: Targets,
     meal_names: Vec<String>,
     //MAYUSCULAS// NOMBRES RECORTADOS AL REDUCIR COMIDAS, PARA RECUPERARLOS SI SE VUELVE A SUBIR //
     detached_names: Vec<String>,
@@ -34,6 +37,7 @@ impl AppState {
         Self {
             current_date: date::today_iso(),
             meal_count: DEFAULT_MEAL_COUNT,
+            targets: targets::default_targets(),
             meal_names: (1..=DEFAULT_MEAL_COUNT as usize)
                 .map(default_name_for_position)
                 .collect(),
@@ -57,6 +61,7 @@ impl AppState {
         let mut state = Self {
             current_date,
             meal_count: meal_count.clamp(MIN_MEALS, MAX_MEALS),
+            targets: targets::default_targets(),
             meal_names,
             detached_names,
             entries,
@@ -72,13 +77,17 @@ impl AppState {
         state
     }
 
-    //MAYUSCULAS// FIJA LA FECHA ACTIVA; SE USA AL CARGAR Y AL CAMBIAR DE DÍA //
-    pub fn set_current_date(&mut self, current_date: String) {
-        self.current_date = current_date;
-    }
-
     pub fn meal_count(&self) -> i32 {
         self.meal_count
+    }
+
+    //MAYUSCULAS// METAS DIARIAS VIGENTES PARA LAS BARRAS Y EL FEEDBACK //
+    pub fn targets(&self) -> Targets {
+        self.targets
+    }
+
+    pub fn set_targets(&mut self, targets: Targets) {
+        self.targets = targets;
     }
 
     pub fn meal_names(&self) -> &[String] {
@@ -189,7 +198,7 @@ impl AppState {
                 let (messages, overall) = if meal_entries.is_empty() {
                     (Vec::new(), FeedbackLevel::Neutral)
                 } else {
-                    let feedback = feedback::evaluate_meal(index, &totals);
+                    let feedback = feedback::evaluate_meal(index, &totals, &self.targets);
                     (feedback.messages, feedback.overall)
                 };
 
@@ -218,7 +227,7 @@ impl AppState {
             };
         }
 
-        feedback::evaluate_day(&self.day_totals())
+        feedback::evaluate_day(&self.day_totals(), &self.targets)
     }
 }
 
@@ -251,6 +260,12 @@ mod tests {
         let state = AppState::new();
         assert_eq!(state.meal_count(), 3);
         assert_eq!(state.meal_names(), ["Comida 1", "Comida 2", "Comida 3"]);
+    }
+
+    #[test]
+    fn las_metas_iniciales_salen_del_perfil_por_defecto() {
+        let state = AppState::new();
+        assert_eq!(state.targets(), targets::default_targets());
     }
 
     #[test]

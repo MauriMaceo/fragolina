@@ -1,0 +1,163 @@
+//MAYUSCULAS// CALENDARIO DE DÍAS PASADOS CON SUS TOTALES, SOLO LECTURA //
+
+import { Palette } from "../theme.slint";
+
+import { StyledScrollView } from "../components/styled_scrollbar.slint";
+import { DayCardRow } from "../models.slint";
+
+export component CalendarScreen inherits Rectangle {
+    //MAYUSCULAS// OCUPA TODA LA VENTANA COMO CAPA SUPERIOR DE LA PANTALLA PRINCIPAL //
+    width: 100%;
+    height: 100%;
+
+    background: Palette.bg-app;
+
+    //MAYUSCULAS// DÍAS YA FORMATEADOS EN RUST, DEL MÁS RECIENTE AL MÁS ANTIGUO //
+    in property <[DayCardRow]> days;
+
+    //MAYUSCULAS// ÁREAS SEGURAS QUE CEDE LA VENTANA //
+    in property <length> safe-area-top: 0px;
+    in property <length> safe-area-bottom: 0px;
+
+    //MAYUSCULAS// VOLVER Y ABRIR EL RESUMEN DE UN DÍA CONCRETO //
+    callback close();
+    callback open-day-summary(string);
+
+    VerticalLayout {
+        padding-top: Math.max(16px, root.safe-area-top);
+        padding-bottom: Math.max(16px, root.safe-area-bottom);
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 12px;
+
+        //MAYUSCULAS// CABECERA CON BOTÓN DE VOLVER Y TÍTULO //
+        Rectangle {
+            min-height: 56px;
+            max-height: 56px;
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 12px;
+
+                Rectangle {
+                    min-width: 40px;
+                    max-width: 40px;
+                    min-height: 40px;
+                    max-height: 40px;
+                    border-radius: 20px;
+                    background: transparent;
+                    border-width: 1px;
+                    border-color: Palette.accent-soft;
+
+                    Text {
+                        text: "←";
+                        font-size: 20px;
+                        color: Palette.text-primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    TouchArea {
+                        clicked => {
+                            root.close();
+                        }
+                    }
+                }
+
+                Text {
+                    text: "Calendario";
+                    font-size: 20px;
+                    font-weight: 700;
+                    color: Palette.text-primary;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+            }
+        }
+
+        //MAYUSCULAS// ESTADO VACÍO: INSTALACIÓN DE HOY, TODAVÍA NO HAY DÍAS ANTERIORES //
+        if root.days.length == 0 : Rectangle {
+            border-radius: 16px;
+            background: Palette.bg-card;
+
+            VerticalLayout {
+                padding: 24px;
+                alignment: center;
+
+                Text {
+                    text: "Aún no hay días anteriores";
+                    font-size: 14px;
+                    color: Palette.text-secondary;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        //MAYUSCULAS// LISTA DESPLAZABLE DE CARDS, UNA POR DÍA //
+        if root.days.length > 0 : StyledScrollView {
+            vertical-stretch: 1;
+            //MAYUSCULAS// GUTTER AMPLIADO: 24PX MÁS 8PX DE CONTENIDO SEPARAN LAS CARDS DE LA BARRA //
+            gutter: 24px;
+
+            VerticalLayout {
+                spacing: 10px;
+                padding-right: 8px;
+
+                for day in root.days : Rectangle {
+                    //MAYUSCULAS// ALGO MÁS ALTA CUANDO LLEVA TOTALES Y CONTADORES //
+                    height: day.has-entries ? 96px : 88px;
+                    border-radius: 16px;
+                    background: Palette.bg-card;
+
+                    //MAYUSCULAS// MISMA SOMBRA SUTIL QUE LAS CARDS DE COMIDA //
+                    drop-shadow-color: #00000008;
+                    drop-shadow-blur: 4px;
+                    drop-shadow-offset-y: 2px;
+
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 2px;
+                        alignment: center;
+
+                        Text {
+                            text: day.label;
+                            font-size: 16px;
+                            font-weight: 600;
+                            color: Palette.text-primary;
+                            overflow: elide;
+                        }
+
+                        if day.has-entries : Text {
+                            text: day.totals;
+                            font-size: 14px;
+                            color: Palette.text-secondary;
+                            overflow: elide;
+                        }
+
+                        if !day.has-entries : Text {
+                            text: "Sin registros";
+                            font-size: 14px;
+                            color: Palette.text-secondary;
+                            overflow: elide;
+                        }
+
+                        if day.has-entries : Text {
+                            text: day.counts;
+                            font-size: 12px;
+                            color: Palette.text-secondary;
+                            overflow: elide;
+                        }
+                    }
+
+                    TouchArea {
+                        clicked => {
+                            root.open-day-summary(day.date);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

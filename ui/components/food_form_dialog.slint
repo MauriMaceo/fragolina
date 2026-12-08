@@ -1,6 +1,8 @@
 //MAYUSCULAS// FORMULARIO MODAL PARA AÑADIR O EDITAR UN ALIMENTO //
 
-import { ScrollView } from "std-widgets.slint";
+import { Palette } from "../theme.slint";
+
+import { StyledScrollView } from "./styled_scrollbar.slint";
 import { FoodDraft, Format } from "../models.slint";
 
 //MAYUSCULAS// CAMPO DE TEXTO CON ETIQUETA, REUTILIZADO EN TODOS LOS CAMPOS //
@@ -13,14 +15,14 @@ component FormField inherits VerticalLayout {
     Text {
         text: root.label;
         font-size: 12px;
-        color: #6b6b6b;
+        color: Palette.text-secondary;
     }
 
     Rectangle {
         border-radius: 8px;
-        background: #ffffff;
+        background: Palette.bg-card;
         border-width: 1px;
-        border-color: #f5c4c8;
+        border-color: Palette.accent-soft;
         min-height: 40px;
 
         VerticalLayout {
@@ -30,7 +32,7 @@ component FormField inherits VerticalLayout {
 
             input := TextInput {
                 text <=> root.value;
-                color: #2d2d2d;
+                color: Palette.text-primary;
                 font-size: 14px;
             }
         }
@@ -81,24 +83,26 @@ export component FoodFormDialog inherits Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         border-radius: 16px;
-        background: #fdf6f0;
+        background: Palette.bg-app;
 
         VerticalLayout {
             padding: 16px;
             spacing: 12px;
 
             Text {
-                text: root.editing ? "Editar alimento" : "Añadir alimento";
+                text: root.editing ? "Editar alimento" : "Crear alimento personalizado";
                 font-size: 18px;
                 font-weight: 700;
-                color: #2d2d2d;
+                color: Palette.text-primary;
             }
 
-            ScrollView {
+            StyledScrollView {
                 vertical-stretch: 1;
 
                 VerticalLayout {
                     spacing: 8px;
+                    //MAYUSCULAS// SEPARA LOS CAMPOS DEL GUTTER DE LA BARRA DE SCROLL //
+                    padding-right: 4px;
 
                     FormField {
                         label: "Nombre";
@@ -151,13 +155,13 @@ export component FoodFormDialog inherits Rectangle {
                     min-height: 48px;
                     max-height: 48px;
                     border-radius: 12px;
-                    background: #ffffff;
+                    background: Palette.bg-card;
                     border-width: 1px;
-                    border-color: #f5c4c8;
+                    border-color: Palette.accent-soft;
 
                     Text {
                         text: "Cancelar";
-                        color: #2d2d2d;
+                        color: Palette.text-primary;
                         font-size: 16px;
                         font-weight: 600;
                         horizontal-alignment: center;
@@ -177,11 +181,11 @@ export component FoodFormDialog inherits Rectangle {
                     min-height: 48px;
                     max-height: 48px;
                     border-radius: 12px;
-                    background: root.name-text == "" ? #f0b8c0 : #e85a71;
+                    background: root.name-text == "" ? Palette.accent-disabled : Palette.accent;
 
                     Text {
                         text: "Guardar";
-                        color: #ffffff;
+                        color: Palette.on-accent;
                         font-size: 16px;
                         font-weight: 600;
                         horizontal-alignment: center;

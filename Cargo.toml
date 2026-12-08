@@ -21,9 +21,13 @@ version-name = "0.1.0"
 min-sdk-version = 26
 target-sdk-version = 35
 build-targets = ["aarch64-linux-android"]
+resources = "res"
+# QUITA LOS SIMBOLOS ANTES DE EMPAQUETAR: EL .so ES EL 99% DEL APK
+strip = "strip"
 
 [package.metadata.android.application]
 label = "Fragolina"
+icon = "@mipmap/ic_launcher"
 
 [[package.metadata.android.application.activity]]
 name = "android.app.NativeActivity"
@@ -36,8 +40,10 @@ value = "fragolina"
 actions = ["android.intent.action.MAIN"]
 categories = ["android.intent.category.LAUNCHER"]
 
-[package.metadata.android.signing.release]
-path = "/home/mauri/.android/fragolina-release.jks"
-keystore_password = "fragolina2024"
-key_alias = "fragolina"
-key_password = "fragolina2024"
+# LA FIRMA NO SE VERSIONA: SE LEE DE CARGO_APK_RELEASE_KEYSTORE Y
+# CARGO_APK_RELEASE_PASSWORD (VER README). LOS SECRETOS VIVEN EN ~/.cargo/config.toml.
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"

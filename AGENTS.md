@@ -61,9 +61,10 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ✅ Fuente Press Start 2P solo en el splash; el resto de la UI usa la tipografía del sistema con barras de macros continuas de 6 px
 - ✅ Overlay CRT `Scanlines` (40 líneas) solo en el splash, junto al glitch RGB
 - ✅ Renderizador headless `examples/preview.rs` (renderer software de Slint, sin emulador): captura `main`, `splash`, `meal`, `summary`, `calendar`, `settings`, `search`, `form` y los modales
-- ✅ Catálogo de 419 alimentos con columna `source` (BEDCA 150 / USDA 158 / manual 111) y búsqueda predictiva (sin acentos ni mayúsculas), 3 tipos de porción (`grams`/`unit`/`size`) y 120 variantes de tamaño
+- ✅ Catálogo de 434 alimentos con columna `source` (BEDCA 150 / USDA 164 / manual 120) y búsqueda predictiva (sin acentos ni mayúsculas, prioriza los nombres que empiezan por el texto), 3 tipos de porción (`grams`/`unit`/`size`) y 147 variantes de tamaño
 - ✅ Chip "Recientes" en el buscador: los últimos alimentos registrados salen del historial de `meal_entries` y se filtran también por texto
 - ✅ Migración v8 (`seed_foods_extra.sql`): añade 44 alimentos sin tocar los existentes, idempotente por el `UNIQUE(name)`
+- ✅ Migración v9 (`seed_foods_extra_v9.sql`): picadas, enchiladas por pieza, huevos en salsa roja/verde, Nutella, crema de cacahuate, Zucaritas, Cheerios, Corn Flakes, Choco Krispis y Special K con porciones por cucharada o taza
 - ✅ Vista previa en vivo de la porción en FoodSearchDialog ("15 g → 133 kcal · 0 P · 0 C · 15 G") calculada en Rust y validación inline de la cantidad
 - ✅ Eliminación lógica de alimentos del catálogo (`is_active`, migración v5) con long-press + confirmación; los históricos de `meal_entries` no se tocan
 - ✅ Entrada manual accesible como "Crear alimento personalizado" al final del buscador
@@ -75,7 +76,7 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ⏳ Pendiente: base de datos de alimentos con licencia libre, orientada al mercado mexicano
 - ⏳ Pendiente: SLM (solo si es necesario, como feature opcional)
 - ⏳ Pendiente: capturas y GitHub Release del APK
-- 📌 APK actual: 9.34 MB (9.336.212 bytes) y `apksigner verify` devuelve `Verifies`. El logo vectorizado desde `LOGO.jpeg` (SVG de 141 KB) y el regreso al tema Morado elegante dejaron el APK ~16 KB por debajo del pico anterior. Umbral de alarma: 9.5 MB (por debajo). Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
+- 📌 APK actual: 9.34 MB (9.344.404 bytes) y `apksigner verify` devuelve `Verifies`. La migración v9 (15 alimentos y 27 variantes) sumó ~8 KB; sigue muy por debajo del umbral de 9.5 MB. Umbral de alarma: 9.5 MB (por debajo). Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
 
 **Antes de decir "funciona", verificar que existe `target/release/apk/fragolina.apk` y que `apksigner verify` devuelve `Verifies`.**
 
@@ -101,7 +102,7 @@ fragolina/
 ├── src/
 │   ├── lib.rs            # Entry point android_main
 │   ├── domain/           # Estado, modelos, fechas, feedback y objetivos
-│   ├── data/             # SQLite: db.rs, repositories.rs, catalog.rs, seed_foods.sql, seed_foods_extra.sql
+│   ├── data/             # SQLite: db.rs, repositories.rs, catalog.rs, seed_foods.sql, seed_foods_extra.sql, seed_foods_extra_v9.sql
 │   └── ui/               # bridge.rs: puente entre Slint y el dominio
 ├── res/                  # Recursos Android del launcher
 │   ├── values/colors.xml # ic_launcher_background = #ede4f5

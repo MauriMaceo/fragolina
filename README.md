@@ -45,7 +45,7 @@ Estas cuatro reglas no se negocian:
 | Perfil de usuario y metas personalizadas (Mifflin-St Jeor) | ✅ |
 | Detalle de comida con lista de alimentos | ✅ |
 | Motor de reglas OMS/FAO (feedback por comida y por día) | ✅ |
-| Catálogo de 419 alimentos con búsqueda predictiva y recientes | ✅ |
+| Catálogo de 434 alimentos con búsqueda predictiva y recientes | ✅ |
 | Tres tipos de porción (gramos, unidad, tamaño) y 120 variantes | ✅ |
 | Vista previa en vivo de la porción y validación inline | ✅ |
 | Entrada manual de alimentos personalizados | ✅ |

@@ -7,7 +7,7 @@ use rusqlite::Connection;
 use super::DataError;
 
 //MAYUSCULAS// VERSIÓN ACTUAL DEL ESQUEMA GUARDADA EN PRAGMA USER_VERSION //
-const SCHEMA_VERSION: i64 = 8;
+const SCHEMA_VERSION: i64 = 9;
 
 //MAYUSCULAS// ABRE LA BASE DE DATOS EN DISCO Y APLICA LA MIGRACIÓN //
 pub fn open(path: &Path) -> Result<Connection, DataError> {
@@ -74,6 +74,12 @@ pub fn migrate(connection: &Connection) -> Result<(), DataError> {
     //MAYUSCULAS// EL UNIQUE DE LA COLUMNA NAME HACE LA INSERCIÓN IDEMPOTENTE //
     if previous_version < 8 {
         connection.execute_batch(include_str!("seed_foods_extra.sql"))?;
+    }
+
+    //MAYUSCULAS// MIGRACIÓN V9: ANTOJITOS POR PIEZA Y PRODUCTOS COMERCIALES //
+    //MAYUSCULAS// IGUAL QUE LA V8, INSERTA POR NOMBRE Y NO DUPLICA FILAS //
+    if previous_version < 9 {
+        connection.execute_batch(include_str!("seed_foods_extra_v9.sql"))?;
     }
 
     connection.pragma_update(None, "user_version", SCHEMA_VERSION)?;
@@ -565,6 +571,44 @@ mod tests {
         assert_eq!(added, 3);
 
         //MAYUSCULAS// REPETIR LA MIGRACIÓN NO DEBE CREAR FILAS EXTRA //
+        let before: i64 = connection
+            .query_row("SELECT COUNT(*) FROM foods", [], |row| row.get(0))
+            .expect("conteo previo");
+        migrate(&connection).expect("segunda migración");
+        let after: i64 = connection
+            .query_row("SELECT COUNT(*) FROM foods", [], |row| row.get(0))
+            .expect("conteo posterior");
+        assert_eq!(before, after);
+    }
+
+    //MAYUSCULAS// LA V9 AÑADE ANTOJITOS Y PRODUCTOS COMERCIALES CON SUS VARIANTES //
+    #[test]
+    fn la_migracion_v9_anade_porciones_comerciales() {
+        let connection = open_in_memory().expect("conexión en memoria");
+
+        let names: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM foods WHERE name IN
+                    ('Picadas de frijol', 'Enchiladas de pollo', 'Huevos en salsa roja',
+                     'Nutella', 'Zucaritas')",
+                [],
+                |row| row.get(0),
+            )
+            .expect("alimentos nuevos");
+        assert_eq!(names, 5);
+
+        let cereal_variants: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM food_variants v
+                 JOIN foods f ON f.id = v.food_id
+                 WHERE f.name = 'Zucaritas'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("variantes");
+        assert_eq!(cereal_variants, 3);
+
+        //MAYUSCULAS// REPETIR LA MIGRACIÓN NO DEBE DUPLICAR NI ALIMENTOS NI VARIANTES //
         let before: i64 = connection
             .query_row("SELECT COUNT(*) FROM foods", [], |row| row.get(0))
             .expect("conteo previo");

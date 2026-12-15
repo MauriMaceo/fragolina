@@ -48,14 +48,15 @@ pub fn categories(connection: &Connection) -> Result<Vec<String>, DataError> {
          WHERE is_active = 1
          ORDER BY CASE category
              WHEN 'Proteínas' THEN 0
-             WHEN 'Cereales' THEN 1
-             WHEN 'Verduras' THEN 2
-             WHEN 'Frutas' THEN 3
-             WHEN 'Lácteos' THEN 4
-             WHEN 'Legumbres' THEN 5
-             WHEN 'Comidas' THEN 6
-             WHEN 'Bebidas' THEN 7
-             ELSE 8
+             WHEN 'Comidas' THEN 1
+             WHEN 'Comerciales' THEN 2
+             WHEN 'Cereales' THEN 3
+             WHEN 'Verduras' THEN 4
+             WHEN 'Frutas' THEN 5
+             WHEN 'Lácteos' THEN 6
+             WHEN 'Legumbres' THEN 7
+             WHEN 'Bebidas' THEN 8
+             ELSE 9
          END, category",
     )?;
 
@@ -91,6 +92,17 @@ pub fn search(
             foods.push(food);
         }
     }
+
+    //MAYUSCULAS// PRIORIZA LOS NOMBRES QUE EMPIEZAN POR EL TEXTO BUSCADO //
+    foods.sort_by(|left, right| {
+        let left_name = normalize(&left.name);
+        let right_name = normalize(&right.name);
+        let left_prefix = left_name.starts_with(&needle);
+        let right_prefix = right_name.starts_with(&needle);
+        right_prefix
+            .cmp(&left_prefix)
+            .then_with(|| left_name.cmp(&right_name))
+    });
 
     Ok(foods)
 }
@@ -444,6 +456,21 @@ mod tests {
 
         let jamon = search(&connection, "jamon", None).expect("búsqueda");
         assert!(jamon.iter().any(|food| food.name == "Jamón cocido"));
+    }
+
+    //MAYUSCULAS// LOS NOMBRES QUE EMPIEZAN POR EL TEXTO SALEN ANTES QUE LOS DEMÁS //
+    #[test]
+    fn la_busqueda_prioriza_coincidencias_al_inicio() {
+        let connection = connection();
+
+        let leches = search(&connection, "leche", None).expect("búsqueda");
+        assert!(!leches.is_empty());
+        assert!(
+            normalize(&leches[0].name).starts_with("leche"),
+            "el primero es {}",
+            leches[0].name
+        );
+        assert!(leches.iter().any(|food| food.name == "Café con leche"));
     }
 
     #[test]

@@ -6,11 +6,12 @@ import { CalendarScreen } from "screens/calendar_screen.slint";
 import { DaySummaryScreen } from "screens/day_summary_screen.slint";
 import { MealDetailScreen } from "screens/meal_detail.slint";
 import { SettingsScreen } from "screens/settings.slint";
+import { SourcesScreen } from "screens/sources.slint";
 import { FoodFormDialog } from "components/food_form_dialog.slint";
 import { FoodSearchDialog } from "components/food_search_dialog.slint";
 import { DeleteConfirm } from "components/delete_confirm.slint";
 import { CatalogDeleteConfirm } from "components/catalog_delete_confirm.slint";
-import { DailyRow, DayCardRow, FeedbackRow, FoodDraft, FoodPreview, FoodRow, FoodVariantRow, MealRow, SummaryDayRow, SummaryMealRow } from "models.slint";
+import { DailyRow, DayCardRow, FeedbackRow, FoodDraft, FoodPreview, FoodRow, FoodVariantRow, MealRow, SourceRow, SummaryDayRow, SummaryMealRow } from "models.slint";
 
 export component MainWindow inherits Window {
     title: "Fragolina";
@@ -86,6 +87,7 @@ export component MainWindow inherits Window {
     //MAYUSCULAS// CALLBACKS HACIA RUST PARA RECALCULAR, GUARDAR Y BORRAR //
     callback resize-meals(int);
     callback save-settings();
+    callback open-data-sources();
     callback save-profile(string, string, int, string, string, int, int);
     callback open-calendar();
     callback open-day-summary(string);
@@ -107,6 +109,11 @@ export component MainWindow inherits Window {
     in-out property <bool> splash-hidden: false;
     in-out property <bool> settings-open: false;
     in-out property <bool> settings-hidden: true;
+
+    //MAYUSCULAS// FUENTES DE DATOS: CAPA SUPERPUESTA SOBRE CONFIGURACIÓN //
+    in-out property <bool> sources-open: false;
+    in-out property <[SourceRow]> source-rows;
+    in-out property <string> sources-version: "";
 
     //MAYUSCULAS// CAPA BASE: PANTALLA PRINCIPAL DEL DÍA //
     main-screen := MainScreen {
@@ -228,6 +235,11 @@ export component MainWindow inherits Window {
             root.resize-meals(count);
         }
 
+        //MAYUSCULAS// ABRE LAS FUENTES; RUST LAS PUBLICA ANTES DE MOSTRARLAS //
+        open-sources => {
+            root.open-data-sources();
+        }
+
         //MAYUSCULAS// EL PERFIL SE GUARDA CON DEBOUNCE Y RECALCULA LAS METAS //
         profile-save(name, age, gender, weight, height, activity, goal) => {
             root.save-profile(name, age, gender, weight, height, activity, goal);
@@ -240,6 +252,19 @@ export component MainWindow inherits Window {
         save => {
             root.save-settings();
             root.settings-open = false;
+        }
+    }
+
+    //MAYUSCULAS// FUENTES DE DATOS, ENCIMA DE CONFIGURACIÓN Y SIN ANIMACIÓN DE FONDO //
+    if root.sources-open : SourcesScreen {
+        sources: root.source-rows;
+        version: root.sources-version;
+
+        safe-area-top: root.safe-area-insets.top;
+        safe-area-bottom: root.safe-area-insets.bottom;
+
+        close => {
+            root.sources-open = false;
         }
     }
 

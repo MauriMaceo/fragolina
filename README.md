@@ -50,6 +50,7 @@ Estas cuatro reglas no se negocian:
 | Vista previa en vivo de la porción y validación inline | ✅ |
 | Cocina regional mexicana por pieza (moles, gorditas, empanadas, tamales) | ✅ |
 | Micronutrientes por 100 g (vitaminas y minerales) | ✅ |
+| Pantalla de fuentes con licencia y conteo por origen de datos | ✅ |
 | Macros fijados por el catálogo: el usuario solo ajusta la porción | ✅ |
 | Calendario de días pasados y resumen de solo lectura | ✅ |
 | Persistencia inmediata en SQLite | ✅ |
@@ -196,14 +197,16 @@ cargo run --example preview -- main 412 892 salida.ppm --demo
 
 ## Roadmap
 
-1. ✅ Splash, pantalla principal y ajustes
-2. ✅ Persistencia SQLite, detalle de comida y entrada manual
-3. ✅ Motor de feedback OMS/FAO
-4. ✅ Perfil de usuario y metas personalizadas
-5. ✅ Catálogo de alimentos y búsqueda predictiva
-6. ⏳ Parser determinista FTS5
-7. ⏳ Base de alimentos con licencia libre, enfocada a México
-8. ⏳ Capturas y primer release público del APK
+La hoja de ruta completa, con hitos, criterios de cierre y convención de commits,
+vive en [`LEVELUP.md`](LEVELUP.md). Resumen:
+
+1. ✅ Fundaciones (app, SQLite, feedback, metas)
+2. ✅ Catálogo y búsqueda (523 alimentos, recientes, porciones)
+3. ✅ Datos y confianza (pantalla de fuentes y micronutrientes)
+4. ⏳ Catálogo masivo (USDA / Open Food Facts, importación offline)
+5. ⏳ Búsqueda inteligente (alias mexicanos y FTS5)
+6. ⏳ Micronutrientes completos
+7. ⏳ Primer release público del APK
 
 ## Licencia
 

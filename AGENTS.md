@@ -11,7 +11,7 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 **Filosofía no negociable:**
 - 100% offline. Sin llamadas a red, sin cuentas, sin telemetría.
 - Sin anuncios. Cero SDKs de terceros.
-- Ligera. APK actual: 9.34 MB. Objetivo: no superar los 10 MB.
+- Ligera. APK actual: 9.38 MB. Objetivo: no superar los 10 MB.
 - Rust puro. UI, lógica y datos en un solo lenguaje.
 
 **Nombre:** "Fragolina" (diminutivo italiano de fresa). Es intencional: cálido, memorable, sin connotaciones de fitness genérico.
@@ -60,12 +60,13 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ✅ Tema único **Morado elegante** en `ui/theme.slint`: fondo lavanda `#ede4f5`, tarjetas blancas, acento morado `#7c5cbf`, radios de 16/12/8 px y sombras sutiles; la columna `app_state.theme` se conserva con `DEFAULT 1` pero ya no se lee ni se escribe
 - ✅ Fuente Press Start 2P solo en el splash; el resto de la UI usa la tipografía del sistema con barras de macros continuas de 6 px
 - ✅ Overlay CRT `Scanlines` (40 líneas) solo en el splash, junto al glitch RGB
-- ✅ Renderizador headless `examples/preview.rs` (renderer software de Slint, sin emulador): captura `main`, `splash`, `meal`, `summary`, `calendar`, `settings`, `search`, `form` y los modales
-- ✅ Catálogo de 523 alimentos con columna `source` (BEDCA 151 / USDA 175 / manual 197) y búsqueda predictiva (sin acentos ni mayúsculas, prioriza los nombres que empiezan por el texto), 3 tipos de porción (`grams`/`unit`/`size`) y 159 variantes de tamaño
+- ✅ Renderizador headless `examples/preview.rs` (renderer software de Slint, sin emulador): captura `main`, `splash`, `meal`, `summary`, `calendar`, `settings`, `sources`, `search`, `form` y los modales; `PREVIEW_PICK=texto` abre la ficha de un alimento concreto
+- ✅ Catálogo de 523 alimentos con columna `source` (BEDCA 151 / USDA 175 / manual 197) y búsqueda predictiva (sin acentos ni mayúsculas, prioriza los nombres que empiezan por el texto), 3 tipos de porción (`grams`/`unit`/`size`) y 159 variantes de tamaño; cada fila del buscador muestra su fuente ("BEDCA", "USDA" o "receta propia")
 - ✅ Chip "Recientes" en el buscador: los últimos alimentos registrados salen del historial de `meal_entries` y se filtran también por texto
 - ✅ Migración v8 (`seed_foods_extra.sql`): añade 44 alimentos sin tocar los existentes, idempotente por el `UNIQUE(name)`
 - ✅ Migración v9 (`seed_foods_extra_v9.sql`): picadas, enchiladas por pieza, huevos en salsa roja/verde, Nutella, crema de cacahuate, Zucaritas, Cheerios, Corn Flakes, Choco Krispis y Special K con porciones por cucharada o taza
 - ✅ Migración v10 (`seed_foods_v10.sql`): categoría **Mexicanos** con 109 platillos por pieza (moles, barbacoa, cemitas y tortas, gorditas, empanadas, bocoles, huevos, tamales, tacos, tostadas, sincronizadas, chiles en nogada, caldos); papas en todas sus formas, hamburguesas con queso y de pollo, cuatro pizzas con rebanada chica/mediana/grande, bebidas alcohólicas y aguas tradicionales, gelatina con y sin azúcar
+- ✅ Pantalla **Fuentes de datos** (`ui/screens/sources.slint`): se abre desde Configuración y muestra cada fuente con su licencia, su descripción y el conteo real de alimentos; el pie indica versión, tamaño del catálogo y modo sin conexión
 - ✅ Micronutrientes (migración v10, tabla `food_nutrients`): vitaminas A, B12, C y D, folato, calcio, hierro, magnesio, potasio y zinc por cada 100 g; la ficha del buscador muestra los cuatro primeros con su unidad
 - ✅ Vista previa en vivo de la porción en FoodSearchDialog ("15 g → 133 kcal · 0 P · 0 C · 15 G") calculada en Rust y validación inline de la cantidad
 - ✅ Eliminación lógica de alimentos del catálogo (`is_active`, migración v5) con long-press + confirmación; los históricos de `meal_entries` no se tocan
@@ -78,7 +79,7 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ⏳ Pendiente: importar un volcado con licencia libre (USDA FoodData Central CC0 u Open Food Facts ODbL) mediante un script offline en `tools/`
 - ⏳ Pendiente: SLM (solo si es necesario, como feature opcional)
 - ⏳ Pendiente: capturas y GitHub Release del APK
-- 📌 APK actual: 9.32 MB (9.323.924 bytes) y `apksigner verify` devuelve `Verifies`. La v10 sumó 89 alimentos, 12 variantes y 95 micronutrientes (~20 KB), pero la salida del formulario manual compensó de sobra: el APK bajó 20 KB respecto de la v9. Umbral de alarma: 9.5 MB (por debajo). Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
+- 📌 APK actual: 9.38 MB (9.377.172 bytes) y `apksigner verify` devuelve `Verifies`. El hito de fuentes sumó la pantalla de trazabilidad, la etiqueta de origen en cada fila del buscador y ~54 KB frente a la v10. Umbral de alarma: 9.5 MB (por debajo). Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
 
 **Antes de decir "funciona", verificar que existe `target/release/apk/fragolina.apk` y que `apksigner verify` devuelve `Verifies`.**
 
@@ -99,6 +100,7 @@ fragolina/
 ├── scripts/
 │   └── build-release.sh  # Build firmado; lee ~/.config/fragolina/signing.env
 ├── AGENTS.md             # Este documento
+├── LEVELUP.md            # Hoja de ruta, hitos y convención de commits
 ├── SKILLS.md             # Convenciones de código
 ├── UX-UI.md              # Convenciones visuales
 ├── src/
@@ -121,6 +123,7 @@ fragolina/
     │   ├── calendar_screen.slint     # Días pasados con totales
     │   ├── day_summary_screen.slint  # Resumen read-only de un día
     │   ├── meal_detail.slint
+    │   ├── sources.slint             # Fuentes de los macros y micronutrientes
     │   └── settings.slint
     ├── assets/
     │   └── strawberry.svg # Logo sticker vectorizado (256×256: contorno negro, cuerpo rojo y semillas)
@@ -227,6 +230,8 @@ explícita antes de distribuir el catálogo como parte del proyecto.
 
     Leer SKILLS.md completo.
 
+    Leer LEVELUP.md y comprobar en qué hito se está trabajando.
+
     Verificar el estado actual con git log --oneline y git status.
 
     Si el estado no coincide con la sección 3, actualizar este documento antes de continuar.
@@ -235,6 +240,6 @@ explícita antes de distribuir el catálogo como parte del proyecto.
 
     Verificar con cargo fmt, cargo clippy, cargo test, cargo apk2 build.
 
-    Actualizar la sección 3 (Estado actual) tras cada avance significativo.
+    Actualizar la sección 3 (Estado actual) y la tabla de LEVELUP.md tras cada avance significativo.
 
-    Hacer commit con mensaje descriptivo en presente.
+    Hacer commit con mensaje descriptivo en presente siguiendo la convención de LEVELUP.md §4.

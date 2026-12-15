@@ -1,0 +1,223 @@
+//MAYUSCULAS// PANTALLA DE FUENTES: DE DÓNDE SALEN LOS MACROS Y LOS MICRONUTRIENTES //
+
+import { Palette } from "../theme.slint";
+
+import { StyledScrollView } from "../components/styled_scrollbar.slint";
+import { SourceRow } from "../models.slint";
+
+//MAYUSCULAS// TARJETA DE UNA FUENTE CON SU LICENCIA Y SU CONTEO //
+component SourceCard inherits Rectangle {
+    in property <SourceRow> source;
+
+    border-radius: 12px;
+    background: Palette.bg-card;
+    border-width: 1px;
+    border-color: Palette.accent-soft;
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 4px;
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            Text {
+                text: root.source.name;
+                font-size: 15px;
+                font-weight: 700;
+                color: Palette.text-primary;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+
+            Text {
+                text: root.source.count;
+                font-size: 11px;
+                font-weight: 600;
+                color: Palette.accent;
+                vertical-alignment: center;
+            }
+        }
+
+        Text {
+            text: root.source.license;
+            font-size: 11px;
+            font-weight: 600;
+            color: Palette.accent;
+            wrap: word-wrap;
+        }
+
+        Text {
+            text: root.source.description;
+            font-size: 12px;
+            color: Palette.text-secondary;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component SourcesScreen inherits Rectangle {
+    //MAYUSCULAS// FILAS PUBLICADAS POR RUST CON LOS CONTEOS REALES DEL CATÁLOGO //
+    in property <[SourceRow]> sources;
+
+    //MAYUSCULAS// VERSIÓN MOSTRADA AL PIE, TAMBIÉN PUBLICADA POR RUST //
+    in property <string> version: "";
+
+    //MAYUSCULAS// ALTO DEL ÁREA SEGURA SUPERIOR (STATUS BAR, NOTCH) QUE CEDE LA VENTANA //
+    in property <length> safe-area-top: 0px;
+
+    //MAYUSCULAS// ALTO DEL ÁREA SEGURA INFERIOR (BARRA DE GESTOS) QUE CEDE LA VENTANA //
+    in property <length> safe-area-bottom: 0px;
+
+    callback close();
+
+    width: 100%;
+    height: 100%;
+    background: Palette.bg-app;
+
+    VerticalLayout {
+        //MAYUSCULAS// BAJA EL CONTENIDO POR DEBAJO DE LA BARRA DE ESTADO DE ANDROID //
+        padding-top: Math.max(16px, root.safe-area-top);
+        //MAYUSCULAS// DEJA LIBRE LA BARRA DE GESTOS //
+        padding-bottom: Math.max(16px, root.safe-area-bottom);
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 12px;
+
+        //MAYUSCULAS// CABECERA CON BOTÓN DE VOLVER Y TÍTULO CENTRADO //
+        Rectangle {
+            min-height: 56px;
+            max-height: 56px;
+
+            HorizontalLayout {
+                alignment: space-between;
+
+                Rectangle {
+                    min-width: 40px;
+                    max-width: 40px;
+                    min-height: 40px;
+                    max-height: 40px;
+                    border-radius: 20px;
+                    background: transparent;
+                    border-width: 1px;
+                    border-color: Palette.accent-soft;
+
+                    Text {
+                        text: "←";
+                        font-size: 20px;
+                        color: Palette.text-primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    TouchArea {
+                        clicked => {
+                            root.close();
+                        }
+                    }
+                }
+
+                Text {
+                    text: "Fuentes de datos";
+                    font-size: 20px;
+                    font-weight: 700;
+                    color: Palette.text-primary;
+                    vertical-alignment: center;
+                }
+
+                //MAYUSCULAS// HUECO SIMÉTRICO PARA QUE EL TÍTULO QUEDE CENTRADO //
+                Rectangle {
+                    min-width: 40px;
+                    max-width: 40px;
+                    min-height: 40px;
+                    max-height: 40px;
+                    background: transparent;
+                }
+            }
+        }
+
+        StyledScrollView {
+            vertical-stretch: 1;
+
+            VerticalLayout {
+                spacing: 8px;
+                //MAYUSCULAS// SEPARA LAS TARJETAS DEL GUTTER DE LA BARRA DE SCROLL //
+                padding-right: 8px;
+
+                //MAYUSCULAS// COMPROMISO DE PRIVACIDAD: NADA SALE DEL DISPOSITIVO //
+                Rectangle {
+                    border-radius: 12px;
+                    background: Palette.bg-card;
+                    border-width: 1px;
+                    border-color: Palette.accent-soft;
+
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 4px;
+
+                        Text {
+                            text: "Sin conexión y sin cuentas";
+                            font-size: 14px;
+                            font-weight: 700;
+                            color: Palette.text-primary;
+                        }
+
+                        Text {
+                            text: "Todo el catálogo viaja dentro de la aplicación. Fragolina no descarga datos, no envía registros y no comparte nada con terceros.";
+                            font-size: 12px;
+                            color: Palette.text-secondary;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                Text {
+                    text: "Origen de los datos";
+                    font-size: 12px;
+                    font-weight: 700;
+                    color: Palette.text-secondary;
+                }
+
+                for source in root.sources : SourceCard {
+                    source: source;
+                }
+
+                //MAYUSCULAS// NOTA SOBRE LOS PLATILLOS QUE NO TIENEN TABLA OFICIAL //
+                Rectangle {
+                    border-radius: 12px;
+                    background: Palette.bg-card;
+                    border-width: 1px;
+                    border-color: Palette.accent-soft;
+
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 4px;
+
+                        Text {
+                            text: "Cómo leer los platillos";
+                            font-size: 14px;
+                            font-weight: 700;
+                            color: Palette.text-primary;
+                        }
+
+                        Text {
+                            text: "Los platillos caseros y regionales no tienen tabla oficial: se calculan con recetas estándar y porciones típicas. Los valores son orientativos y pueden variar según quién cocine.";
+                            font-size: 12px;
+                            color: Palette.text-secondary;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                Text {
+                    text: root.version;
+                    font-size: 11px;
+                    color: Palette.text-secondary;
+                    horizontal-alignment: center;
+                    min-height: 32px;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}

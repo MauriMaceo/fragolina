@@ -167,6 +167,15 @@ Reglas de color:
 - Día sin entries: "Sin registros para este día" en una card de 104 px.
 - Volver regresa a CalendarScreen, no a MainScreen.
 
+### SourcesScreen (fuentes de datos)
+- Pantalla de solo lectura que se abre encima de Configuración, sin animación de
+  fondo: fondo `bg-app` y cabecera con el mismo botón "←" de las demás pantallas.
+- Primera tarjeta: compromiso de privacidad ("Sin conexión y sin cuentas").
+- Una tarjeta por fuente con nombre, conteo real a la derecha, licencia en
+  `accent` y descripción en `text-secondary`.
+- Cierra con una tarjeta explicativa sobre los platillos estimados y un pie con
+  versión, tamaño del catálogo y modo sin conexión.
+
 ### Fila de alimento (MealDetailScreen)
 - Nombre del alimento + macros "P: 18g  C: 30g  G: 12g".
 - Fondo `bg-card`, radio 12 px, padding 12 px.
@@ -183,6 +192,8 @@ Reglas de color:
 - El ítem pulsado usa `accent-soft`; el seleccionado se marca con borde `accent`.
 - Chip "Recientes": aparece solo si hay historial y sale de `meal_entries`, sin
   repetir nombres; se combina con el texto del buscador.
+- Cada fila muestra al final de su subtítulo la fuente del dato: "BEDCA", "USDA"
+  o "receta propia". Refuerza la trazabilidad de la pantalla de fuentes.
 - Panel de porción con vista previa en vivo calculada en Rust:
   "15 g → 133 kcal · 0 P · 0 C · 15 G".
 - Cantidad vacía o no numérica: "Introduce una cantidad válida" y no se envía.
@@ -195,8 +206,9 @@ FoodSearchDialog)
 - Títulos a 16–18 px / 700; texto de cuerpo 14–16 px.
 - Botones de 44–48 px de alto: secundario blanco con borde y primario morado con
   texto blanco; el destructivo usa `danger` sólido.
-- El formulario de alimento enfoca el nombre al abrirse: `FormField` tiene
-  `autofocus` y pide el foco en su propio `init`.
+- El diálogo de porción (`FoodFormDialog`) solo edita los gramos: muestra el
+  nombre en texto fijo, enfoca el campo al abrirse y previsualiza los macros ya
+  escalados. Nunca expone campos de macros.
 
 ### Chips de selección (Settings)
 - 32 px de alto, radio 16 px, borde 1 px.

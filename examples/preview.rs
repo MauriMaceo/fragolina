@@ -170,6 +170,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             //MAYUSCULAS// SE INVOCA EL CALLBACK PARA QUE RUST PUBLIQUE LOS DÍAS //
             ui.invoke_open_calendar();
         }
+        "sources" => {
+            ui.set_splash_visible(false);
+            ui.set_splash_hidden(true);
+            ui.invoke_open_data_sources();
+        }
         "settings" => {
             ui.set_splash_visible(false);
             ui.set_splash_hidden(true);

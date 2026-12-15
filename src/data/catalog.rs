@@ -78,6 +78,31 @@ pub fn categories(connection: &Connection) -> Result<Vec<String>, DataError> {
     Ok(categories)
 }
 
+//MAYUSCULAS// CUENTA LOS ALIMENTOS DE CADA FUENTE PARA LA PANTALLA DE FUENTES //
+pub fn source_counts(connection: &Connection) -> Result<Vec<(String, i64)>, DataError> {
+    let mut statement = connection.prepare(
+        "SELECT source, COUNT(*) FROM foods WHERE is_active = 1 GROUP BY source ORDER BY source",
+    )?;
+
+    let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+
+    let mut counts = Vec::new();
+    for count in rows {
+        counts.push(count?);
+    }
+
+    Ok(counts)
+}
+
+//MAYUSCULAS// CUENTA LOS ALIMENTOS QUE YA TIENEN MICRONUTRIENTES //
+pub fn nutrient_food_count(connection: &Connection) -> Result<i64, DataError> {
+    Ok(connection.query_row(
+        "SELECT COUNT(DISTINCT food_id) FROM food_nutrients",
+        [],
+        |row| row.get(0),
+    )?)
+}
+
 //MAYUSCULAS// BUSCA ALIMENTOS POR TEXTO Y CATEGORÍA, SIN ACENTOS NI MAYÚSCULAS //
 pub fn search(
     connection: &Connection,
@@ -679,6 +704,30 @@ mod tests {
         assert_eq!(nutrient_label("iron"), "Hierro");
         assert_eq!(nutrient_unit("folate"), "µg");
         assert_eq!(nutrient_unit("calcium"), "mg");
+    }
+
+    //MAYUSCULAS// LOS CONTEOS DE LA PANTALLA DE FUENTES SUMAN EL CATÁLOGO ACTIVO //
+    #[test]
+    fn los_conteos_por_fuente_suman_el_catalogo() {
+        let connection = connection();
+
+        let counts = source_counts(&connection).expect("conteos");
+        let total: i64 = counts.iter().map(|(_, count)| *count).sum();
+        let active: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM foods WHERE is_active = 1",
+                [],
+                |row| row.get(0),
+            )
+            .expect("total activo");
+
+        assert_eq!(total, active);
+        assert!(
+            counts
+                .iter()
+                .any(|(source, count)| source == "USDA" && *count > 0)
+        );
+        assert!(nutrient_food_count(&connection).expect("nutrientes") > 0);
     }
 
     //MAYUSCULAS// UN ALIMENTO SIN DATOS DEVUELVE UNA LISTA VACÍA, NO UN ERROR //

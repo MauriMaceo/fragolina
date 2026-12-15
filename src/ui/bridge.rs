@@ -15,7 +15,7 @@ use crate::domain::state::AppState;
 use crate::domain::targets::{self, Targets};
 use crate::{
     DailyRow, DayCardRow, FeedbackRow, FoodDraft, FoodEntryRow, FoodPreview, FoodRow,
-    FoodVariantRow, MainWindow, MealRow, SummaryDayRow, SummaryMealRow,
+    FoodVariantRow, MainWindow, MealRow, SourceRow, SummaryDayRow, SummaryMealRow,
 };
 
 //MAYUSCULAS// CONECTA LA BASE DE DATOS Y EL ESTADO CON LAS PROPIEDADES Y CALLBACKS //
@@ -601,6 +601,20 @@ pub fn setup(window: &MainWindow, database_path: &Path) {
         });
     }
 
+    //MAYUSCULAS// PUBLICA LAS FUENTES CON SUS CONTEOS REALES ANTES DE ABRIR LA PANTALLA //
+    {
+        let connection = Rc::clone(&connection);
+        let weak = window.as_weak();
+
+        window.on_open_data_sources(move || {
+            if let Some(window) = weak.upgrade() {
+                window.set_source_rows(ModelRc::new(VecModel::from(source_rows(&connection))));
+                window.set_sources_version(SharedString::from(sources_footer(&connection)));
+                window.set_sources_open(true);
+            }
+        });
+    }
+
     //MAYUSCULAS// ELIMINA UN ALIMENTO, PERSISTE Y REPUBLICA TODO //
     {
         let state = Rc::clone(&state);
@@ -700,6 +714,81 @@ fn catalog_rows(connection: &Connection, text: &str, category: Option<&str>) -> 
     }
 }
 
+//MAYUSCULAS// FILAS DE LA PANTALLA DE FUENTES CON LOS CONTEOS DEL CATÁLOGO //
+fn source_rows(connection: &Connection) -> Vec<SourceRow> {
+    let counts = catalog::source_counts(connection).unwrap_or_default();
+    let count_of = |source: &str| {
+        counts
+            .iter()
+            .find(|(name, _)| name == source)
+            .map(|(_, count)| *count)
+            .unwrap_or(0)
+    };
+
+    //MAYUSCULAS// PRIMERO LAS TABLAS PUBLICADAS, DESPUÉS LAS RECETAS PROPIAS //
+    let mut rows = vec![
+        SourceRow {
+            name: SharedString::from("USDA FoodData Central"),
+            license: SharedString::from("Dominio público (CC0)"),
+            description: SharedString::from(
+                "Departamento de Agricultura de EE. UU. Valores por 100 g de alimentos básicos, cortes y productos preparados.",
+            ),
+            count: food_count_label(count_of("USDA")),
+        },
+        SourceRow {
+            name: SharedString::from("BEDCA"),
+            license: SharedString::from("Uso libre citando la fuente"),
+            description: SharedString::from(
+                "Base de Datos Española de Composición de Alimentos. Valores por 100 g de alimentos genéricos y cocidos.",
+            ),
+            count: food_count_label(count_of("BEDCA")),
+        },
+        SourceRow {
+            name: SharedString::from("Recetas y cocina mexicana"),
+            license: SharedString::from("Elaboración propia del proyecto"),
+            description: SharedString::from(
+                "Estimaciones a partir de recetas caseras y porciones típicas: moles, gorditas, empanadas, tamales y antojitos.",
+            ),
+            count: food_count_label(count_of("manual")),
+        },
+    ];
+
+    //MAYUSCULAS// LOS MICRONUTRIENTES SE MUESTRAN COMO UNA FUENTE MÁS //
+    let with_nutrients = catalog::nutrient_food_count(connection).unwrap_or(0);
+    rows.push(SourceRow {
+        name: SharedString::from("Vitaminas y minerales"),
+        license: SharedString::from("Mismas tablas: USDA y BEDCA"),
+        description: SharedString::from(
+            "Cada valor se guarda por 100 g de alimento y la ficha muestra los cuatro principales con su unidad.",
+        ),
+        count: food_count_label(with_nutrients),
+    });
+
+    rows
+}
+
+//MAYUSCULAS// PIE DE LA PANTALLA: VERSIÓN, TAMAÑO DEL CATÁLOGO Y MODO OFFLINE //
+fn sources_footer(connection: &Connection) -> String {
+    let total: i64 = catalog::source_counts(connection)
+        .unwrap_or_default()
+        .iter()
+        .map(|(_, count)| *count)
+        .sum();
+
+    format!(
+        "Fragolina {} · {total} alimentos · sin conexión",
+        env!("CARGO_PKG_VERSION")
+    )
+}
+
+//MAYUSCULAS// ETIQUETA DE CONTEO EN SINGULAR O PLURAL //
+fn food_count_label(count: i64) -> SharedString {
+    match count {
+        1 => SharedString::from("1 alimento"),
+        _ => SharedString::from(format!("{count} alimentos")),
+    }
+}
+
 //MAYUSCULAS// CONVIERTE UN ALIMENTO DEL CATÁLOGO EN UNA FILA DE SLINT //
 fn food_row(food: &catalog::FoodRecord) -> FoodRow {
     FoodRow {
@@ -788,20 +877,31 @@ fn preview_row(food: &catalog::FoodRecord, amount: f64, multiplier: f64) -> Food
     }
 }
 
-//MAYUSCULAS// SUBTÍTULO DE LA FILA: TIPO DE PORCIÓN Y CALORÍAS DE LA BASE //
+//MAYUSCULAS// SUBTÍTULO DE LA FILA: PORCIÓN, CALORÍAS Y FUENTE DEL DATO //
 fn food_detail(food: &catalog::FoodRecord) -> String {
+    let source = source_label(&food.source);
+
     match food.portion_type.as_str() {
         "unit" => format!(
-            "Por unidad ({} g) · {:.0} kcal",
+            "Por unidad ({} g) · {:.0} kcal · {source}",
             food.base_grams.round(),
             food.calories
         ),
         "size" => format!(
-            "Por tamaño ({} g) · {:.0} kcal",
+            "Por tamaño ({} g) · {:.0} kcal · {source}",
             food.base_grams.round(),
             food.calories
         ),
-        _ => format!("Por 100 g · {:.0} kcal", food.calories),
+        _ => format!("Por 100 g · {:.0} kcal · {source}", food.calories),
+    }
+}
+
+//MAYUSCULAS// NOMBRE CORTO DE LA FUENTE QUE VE EL USUARIO EN CADA FILA //
+fn source_label(source: &str) -> &str {
+    match source {
+        "BEDCA" => "BEDCA",
+        "USDA" => "USDA",
+        _ => "receta propia",
     }
 }
 
@@ -1256,8 +1356,8 @@ fn capitalize_first(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        calendar_start, capitalize_first, compact_amount, count_label, grouped, meal_row,
-        parse_amount, preview_row,
+        calendar_start, capitalize_first, compact_amount, count_label, food_count_label, grouped,
+        meal_row, parse_amount, preview_row,
     };
     use crate::domain::models::FoodEntry;
     use crate::domain::state::AppState;
@@ -1381,6 +1481,13 @@ mod tests {
         assert!((parse_amount(" 1.5 ") - 1.5).abs() < 1e-9);
         assert!((parse_amount("") - 0.0).abs() < 1e-9);
         assert!((parse_amount("abc") - 0.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn las_etiquetas_de_conteo_concuerdan_en_numero() {
+        assert_eq!(food_count_label(0).as_str(), "0 alimentos");
+        assert_eq!(food_count_label(1).as_str(), "1 alimento");
+        assert_eq!(food_count_label(523).as_str(), "523 alimentos");
     }
 
     #[test]

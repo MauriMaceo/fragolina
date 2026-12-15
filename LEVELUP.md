@@ -238,7 +238,7 @@ Y además:
 |---|---|---|
 | M0 · Fundaciones | ✅ | App funcional con SQLite, feedback y metas |
 | M1 · Catálogo y búsqueda | ✅ | 523 alimentos, recientes, porciones y Mexicanos |
-| M2 · Datos y confianza | ✅ | Pantalla de fuentes, micronutrientes y macros fijos |
+| M2 · Datos y confianza | ✅ | Pantalla de fuentes, micronutrientes y macros fijos; release v0.2.0 publicado |
 | M3 · Catálogo masivo | ⏳ | Siguiente paso |
 | M4 · Búsqueda inteligente | ⏳ | — |
 | M5 · Micronutrientes completos | ⏳ | — |

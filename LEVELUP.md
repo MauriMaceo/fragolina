@@ -27,7 +27,7 @@ usuario ve, en un tag de git y una entrada de release en GitHub.
 
 | Dato | Valor |
 |---|---|
-| Versión de la app | `0.1.0` (`version-name` en `Cargo.toml`) |
+| Versión de la app | `0.2.0` (`version-name` en `Cargo.toml`) |
 | Versión del esquema | `10` (`PRAGMA user_version`) |
 | Catálogo | 523 alimentos · 159 variantes de porción |
 | Micronutrientes | 10 nutrientes en 34 alimentos |

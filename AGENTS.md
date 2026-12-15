@@ -79,7 +79,7 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ⏳ Pendiente: importar un volcado con licencia libre (USDA FoodData Central CC0 u Open Food Facts ODbL) mediante un script offline en `tools/`
 - ⏳ Pendiente: SLM (solo si es necesario, como feature opcional)
 - ⏳ Pendiente: capturas y GitHub Release del APK
-- 📌 APK actual: 9.38 MB (9.377.172 bytes) y `apksigner verify` devuelve `Verifies`. El hito de fuentes sumó la pantalla de trazabilidad, la etiqueta de origen en cada fila del buscador y ~54 KB frente a la v10. Umbral de alarma: 9.5 MB (por debajo). Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
+- 📌 APK 0.2.0: 9.38 MB (9.377.172 bytes) y `apksigner verify` devuelve `Verifies`. El hito de fuentes sumó la pantalla de trazabilidad, la etiqueta de origen en cada fila del buscador y ~54 KB frente a la v10. Umbral de alarma: 9.5 MB (por debajo). Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
 
 **Antes de decir "funciona", verificar que existe `target/release/apk/fragolina.apk` y que `apksigner verify` devuelve `Verifies`.**
 

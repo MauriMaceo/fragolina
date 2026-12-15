@@ -227,20 +227,19 @@ export component SettingsScreen inherits Rectangle {
                     color: Palette.text-secondary;
                 }
 
-                //MAYUSCULAS// FILA DE CHIPS CENTRADA CON SPACING FIJO //
+                //MAYUSCULAS// FILA DE CHIPS QUE SE REPARTEN EL ANCHO DISPONIBLE //
                 HorizontalLayout {
-                    alignment: center;
-                    spacing: 8px;
+                    spacing: 4px;
 
                     for index in 7 : Rectangle {
-                        min-width: 44px;
-                        max-width: 44px;
-                        min-height: 44px;
-                        max-height: 44px;
-                        border-radius: 22px;
+                        //MAYUSCULAS// SIETE CHIPS DEBEN CABER INCLUSO EN PANTALLAS DE 360PX //
+                        horizontal-stretch: 1;
+                        min-height: 40px;
+                        max-height: 40px;
+                        border-radius: 20px;
                         background: index + 1 == root.meal-count ? Palette.accent : Palette.bg-card;
                         border-width: 1px;
-                        border-color: Palette.accent-soft;
+                        border-color: index + 1 == root.meal-count ? Palette.accent : Palette.accent-soft;
 
                         Text {
                             text: (index + 1);

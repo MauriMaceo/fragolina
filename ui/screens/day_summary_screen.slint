@@ -81,6 +81,8 @@ export component DaySummaryScreen inherits Rectangle {
         if !root.has-entries : Rectangle {
             border-radius: 16px;
             background: Palette.bg-card;
+            //MAYUSCULAS// ALTO FIJO: EL ESTADO VACÍO NO SE COME LA PANTALLA //
+            height: 104px;
 
             VerticalLayout {
                 padding: 24px;
@@ -104,6 +106,8 @@ export component DaySummaryScreen inherits Rectangle {
             VerticalLayout {
                 spacing: 12px;
                 padding-right: 8px;
+                //MAYUSCULAS// LAS CARDS MIDEN LO QUE MIDEN SUS FILAS, SIN HUECOS //
+                alignment: start;
 
                 //MAYUSCULAS// TARJETA DE TOTALES DEL DÍA, SIN BARRAS DE PROGRESO //
                 Rectangle {

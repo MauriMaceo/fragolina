@@ -1,7 +1,10 @@
-//MAYUSCULAS// PANTALLA DE ARRANQUE DE 3 SEGUNDOS //
+//MAYUSCULAS// PANTALLA DE ARRANQUE DE 3 SEGUNDOS CON ESTÉTICA GLITCH //
 
 //MAYUSCULAS// FUENTE PIXEL RETRO EMBEBIDA EN EL BINARIO //
 import "../fonts/PressStart2P-Regular.ttf";
+
+//MAYUSCULAS// LÍNEAS CRT QUE SOLO VIVEN EN EL SPLASH //
+import { Scanlines } from "../components/scanlines.slint";
 
 export component SplashScreen inherits Rectangle {
     //MAYUSCULAS// OCUPA TODO EL ESPACIO QUE LE CEDE LA VENTANA //
@@ -14,12 +17,17 @@ export component SplashScreen inherits Rectangle {
     //MAYUSCULAS// FONDO NEGRO PURO OBLIGATORIO DEL SPLASH //
     background: #000000;
 
+    //MAYUSCULAS// PATRÓN DE SEPARACIÓN RGB: CASI SIEMPRE EN 0 PARA NO MAREAR //
+    property <[int]> glitch-pattern: [0, 0, 0, 2, 0, -1, 0, 0, 3, 0, -2, 0];
+    property <int> glitch-index: 0;
+    property <length> split: 1px * root.glitch-pattern[root.glitch-index];
+
     VerticalLayout {
         alignment: center;
         padding: 32px;
         spacing: 16px;
 
-        //MAYUSCULAS// LOGO VECTORIAL ESTILO STICKER: CONTORNO NEGRO Y BORDE BLANCO //
+        //MAYUSCULAS// LOGO VECTORIAL ESTILO STICKER SOBRE FONDO NEGRO //
         HorizontalLayout {
             alignment: center;
 
@@ -31,32 +39,60 @@ export component SplashScreen inherits Rectangle {
             }
         }
 
-        //MAYUSCULAS// TÍTULO VERDE NEÓN CON GLOW SIMULADO: TEXTO DUPLICADO DETRÁS //
+        //MAYUSCULAS// TÍTULO VERDE NEÓN CON ABERRACIÓN CROMÁTICA ANIMADA //
         Rectangle {
-            height: 28px;
+            height: 34px;
             background: transparent;
+            //MAYUSCULAS// RECORTA LOS CANALES DESPLAZADOS PARA QUE NO SE SALGAN //
+            clip: true;
 
-            //MAYUSCULAS// COPIA DESPLAZADA 2PX CON OPACIDAD BAJA PARA SIMULAR EL GLOW DE LOS 80S //
+            //MAYUSCULAS// HALO VERDE ESTÁTICO DETRÁS DEL TÍTULO //
             Text {
                 x: 2px;
                 y: 2px;
                 width: parent.width;
-                height: 24px;
+                height: 26px;
                 text: "Fragolina";
                 font-family: "Press Start 2P";
                 font-size: 24px;
                 color: #00ff88;
-                opacity: 0.3;
+                opacity: 0.30;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            //MAYUSCULAS// CANAL CIAN DESPLAZADO A LA IZQUIERDA //
+            Text {
+                x: -root.split;
+                width: parent.width;
+                height: 26px;
+                text: "Fragolina";
+                font-family: "Press Start 2P";
+                font-size: 24px;
+                color: #00e5ff;
+                opacity: 0.85;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            //MAYUSCULAS// CANAL MAGENTA DESPLAZADO A LA DERECHA //
+            Text {
+                x: root.split;
+                width: parent.width;
+                height: 26px;
+                text: "Fragolina";
+                font-family: "Press Start 2P";
+                font-size: 24px;
+                color: #ff2e88;
+                opacity: 0.85;
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
 
             //MAYUSCULAS// TÍTULO PRINCIPAL CON LA FUENTE PIXEL DE LOS 80S //
             Text {
-                x: 0px;
-                y: 0px;
                 width: parent.width;
-                height: 24px;
+                height: 26px;
                 text: "Fragolina";
                 font-family: "Press Start 2P";
                 font-size: 24px;
@@ -76,13 +112,30 @@ export component SplashScreen inherits Rectangle {
         }
     }
 
+    //MAYUSCULAS// LÍNEAS DE BARIDO CRT ENCIMA DEL SPLASH //
+    Scanlines {
+        width: 100%;
+        height: 100%;
+    }
+
+    //MAYUSCULAS// CAMBIA EL DESPLAZAMIENTO RGB CADA 110 MS: PARPADEO DIGITAL //
+    glitch := Timer {
+        interval: 110ms;
+        running: true;
+        triggered => {
+            //MAYUSCULAS// AVANZA POR EL PATRÓN Y VUELVE AL INICIO //
+            root.glitch-index = Math.mod(root.glitch-index + 1, root.glitch-pattern.length);
+        }
+    }
+
     //MAYUSCULAS// CUENTA ATRÁS EXACTA DE 3 SEGUNDOS QUE DISPARA LA TRANSICIÓN //
     countdown := Timer {
         interval: 3s;
         running: true;
         triggered => {
-            //MAYUSCULAS// DETIENE EL TIMER TRAS EL PRIMER DISPARO //
+            //MAYUSCULAS// DETIENE AMBOS TIMERS TRAS EL PRIMER DISPARO //
             countdown.running = false;
+            glitch.running = false;
             root.finished();
         }
     }

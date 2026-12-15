@@ -39,7 +39,7 @@ export component MainWindow inherits Window {
     in-out property <bool> day-summary-open: false;
 
     //MAYUSCULAS// NAVEGACIÓN: QUÉ COMIDA ESTÁ ABIERTA Y SI EL DETALLE ES VISIBLE //
-    property <bool> meal-open: false;
+    in-out property <bool> meal-open: false;
     in-out property <int> open-meal-index: -1;
 
     //MAYUSCULAS// ESTADO DEL FORMULARIO DE ALIMENTO, COMPARTIDO CON RUST //
@@ -104,10 +104,10 @@ export component MainWindow inherits Window {
     callback delete-food(int, int);
 
     //MAYUSCULAS// VISIBILIDAD DE CADA CAPA DE LA APLICACIÓN //
-    property <bool> splash-visible: true;
-    property <bool> splash-hidden: false;
-    property <bool> settings-open: false;
-    property <bool> settings-hidden: true;
+    in-out property <bool> splash-visible: true;
+    in-out property <bool> splash-hidden: false;
+    in-out property <bool> settings-open: false;
+    in-out property <bool> settings-hidden: true;
 
     //MAYUSCULAS// CAPA BASE: PANTALLA PRINCIPAL DEL DÍA //
     main-screen := MainScreen {

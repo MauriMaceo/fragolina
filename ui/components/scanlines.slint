@@ -1,0 +1,14 @@
+//MAYUSCULAS// LÍNEAS DE BARIDO CRT SIN DESENFOQUE, DIBUJADAS COMO RECTÁNGULOS //
+
+export component Scanlines inherits Rectangle {
+    //MAYUSCULAS// TRANSPARENTE: SOLO PINTA LAS LÍNEAS HORIZONTALES //
+    background: transparent;
+
+    //MAYUSCULAS// CUARENTA LÍNEAS CUBREN CUALQUIER PANTALLA DE TELÉFONO //
+    for index in 40 : Rectangle {
+        y: index * 22px;
+        width: 100%;
+        height: 1px;
+        background: #ffffff06;
+    }
+}

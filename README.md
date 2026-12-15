@@ -38,14 +38,15 @@ Estas cuatro reglas no se negocian:
 |---|---|
 | Splash con logo propio | ✅ |
 | Ícono de launcher (legacy + adaptativo) | ✅ |
+| Interfaz retro glitch (paleta neón, tipografía pixel, scanlines) | ✅ |
 | Pantalla principal con fecha larga y resumen del día | ✅ |
 | Cards de comida (1–7 comidas, nombres editables) | ✅ |
 | Barras de macros con progreso hacia metas | ✅ |
 | Perfil de usuario y metas personalizadas (Mifflin-St Jeor) | ✅ |
 | Detalle de comida con lista de alimentos | ✅ |
 | Motor de reglas OMS/FAO (feedback por comida y por día) | ✅ |
-| Catálogo de 375 alimentos con búsqueda predictiva | ✅ |
-| Tres tipos de porción (gramos, unidad, tamaño) y 93 variantes | ✅ |
+| Catálogo de 419 alimentos con búsqueda predictiva y recientes | ✅ |
+| Tres tipos de porción (gramos, unidad, tamaño) y 120 variantes | ✅ |
 | Vista previa en vivo de la porción y validación inline | ✅ |
 | Entrada manual de alimentos personalizados | ✅ |
 | Calendario de días pasados y resumen de solo lectura | ✅ |
@@ -153,6 +154,8 @@ fragolina/
 ├── scripts/
 │   └── build-release.sh  # Build firmado con credenciales externas
 ├── res/                  # Recursos Android (ícono del launcher)
+├── examples/
+│   └── preview.rs        # Render headless de la UI (sin emulador)
 ├── src/
 │   ├── lib.rs            # Punto de entrada de Android
 │   ├── domain/           # Estado, perfiles, metas, fechas y reglas OMS/FAO
@@ -160,12 +163,19 @@ fragolina/
 │   └── ui/               # Puente entre Slint y el dominio
 └── ui/
     ├── main.slint        # Ventana, diálogos y transiciones
-    ├── theme.slint       # Paleta "Morado elegante"
+    ├── theme.slint       # Paleta retro glitch (morado nocturno + neón)
     ├── models.slint      # Structs compartidos
     ├── screens/          # Splash, principal, calendario, detalle, ajustes
     ├── components/       # Cards, barras, buscador, scrollbar, diálogos
     ├── assets/           # Logo de la fresa (SVG)
     └── fonts/            # Press Start 2P (SIL Open Font License)
+```
+
+`examples/preview.rs` dibuja la interfaz real con el renderer software de Slint,
+sin emulador ni servidor gráfico. Sirve para revisar cambios visuales:
+
+```bash
+cargo run --example preview -- main 412 892 salida.ppm --demo
 ```
 
 ## Datos y licencias

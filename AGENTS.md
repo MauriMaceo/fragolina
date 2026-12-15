@@ -11,7 +11,7 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 **Filosofía no negociable:**
 - 100% offline. Sin llamadas a red, sin cuentas, sin telemetría.
 - Sin anuncios. Cero SDKs de terceros.
-- Ligera. APK actual: ~10.0 MB. Objetivo: no superar los 10 MB.
+- Ligera. APK actual: 9.34 MB. Objetivo: no superar los 10 MB.
 - Rust puro. UI, lógica y datos en un solo lenguaje.
 
 **Nombre:** "Fragolina" (diminutivo italiano de fresa). Es intencional: cálido, memorable, sin connotaciones de fitness genérico.
@@ -36,7 +36,7 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 
 ## 3. Estado actual
 
-- ✅ Splash screen de 3 s con logo SVG de fresa **estilo sticker** (cuerpo `#e01b2d`, contorno negro fino, borde blanco y 18 semillas dibujadas) a 96px, título "Fragolina" en Press Start 2P 24px `#00ff88` con glow simulado (Text duplicado al 30%) y subtítulo en monospace `#ffffff`; fondo negro y sin glitch
+- ✅ Splash screen de 3 s con logo SVG de fresa **estilo sticker** con forma de culo (dos lóbulos redondeados y grieta central en Y), cuerpo `#f9464f`, contorno `#17151f` grueso, 10 semillas amarillas y 5 hojas verdes a 96px; vectorizado desde `logo/LOGO.jpeg`; título "Fragolina" en Press Start 2P 24px `#00ff88` con **glitch RGB animado** (canales cian y magenta desplazados por Timer, patrón casi siempre en 0), scanlines CRT y glow estático; subtítulo en monospace `#ffffff`; fondo negro
 - ✅ Ícono de launcher Android propio: `res/mipmap-*/ic_launcher.png` (48/72/96/144/192) + foreground adaptativo (108/162/216/324/432) y `res/mipmap-anydpi-v26/ic_launcher.xml` con fondo `#ede4f5`; declarado con `resources = "res"` e `icon = "@mipmap/ic_launcher"`
 - ✅ Pantalla principal: header con spacer izquierdo de 88px (equilibra calendario + ⚙️), fecha larga centrada ("Sábado 14 de noviembre de 2026"), saludo opcional; la fresa ya no aparece en el header; resumen del día y cards de comidas editables solo para hoy
 - ✅ Cards de comida alineadas a la izquierda y a ancho completo del contenedor, con el gutter de la scrollbar intacto
@@ -57,8 +57,13 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ✅ Motor de reglas Capa 1 OMS/FAO (6 reglas, por comida y por día)
 - ✅ FeedbackList unificado y adaptativo: completo en MainScreen y en MealDetailScreen, sin tope de altura ni scroll interno; 0 mensajes no se renderiza y la altura crece con el contenido
 - ✅ StyledScrollView con barra custom redondeada (6px, radio 3px, #7c5cbf con fade), gutter configurable (16 px por defecto; 24 px en MainScreen, Settings y buscador) + 8 px de padding interno = 32 px en esas tres pantallas
-- ✅ Tema único Morado elegante en `ui/theme.slint`; la columna `app_state.theme` se conserva con `DEFAULT 1` pero ya no se lee ni se escribe
-- ✅ Catálogo de 375 alimentos con columna `source` (BEDCA 150 / USDA 135 / manual 90) y búsqueda predictiva (sin acentos ni mayúsculas), 3 tipos de porción (`grams`/`unit`/`size`) y 93 variantes de tamaño
+- ✅ Tema único **Morado elegante** en `ui/theme.slint`: fondo lavanda `#ede4f5`, tarjetas blancas, acento morado `#7c5cbf`, radios de 16/12/8 px y sombras sutiles; la columna `app_state.theme` se conserva con `DEFAULT 1` pero ya no se lee ni se escribe
+- ✅ Fuente Press Start 2P solo en el splash; el resto de la UI usa la tipografía del sistema con barras de macros continuas de 6 px
+- ✅ Overlay CRT `Scanlines` (40 líneas) solo en el splash, junto al glitch RGB
+- ✅ Renderizador headless `examples/preview.rs` (renderer software de Slint, sin emulador): captura `main`, `splash`, `meal`, `summary`, `calendar`, `settings`, `search`, `form` y los modales
+- ✅ Catálogo de 419 alimentos con columna `source` (BEDCA 150 / USDA 158 / manual 111) y búsqueda predictiva (sin acentos ni mayúsculas), 3 tipos de porción (`grams`/`unit`/`size`) y 120 variantes de tamaño
+- ✅ Chip "Recientes" en el buscador: los últimos alimentos registrados salen del historial de `meal_entries` y se filtran también por texto
+- ✅ Migración v8 (`seed_foods_extra.sql`): añade 44 alimentos sin tocar los existentes, idempotente por el `UNIQUE(name)`
 - ✅ Vista previa en vivo de la porción en FoodSearchDialog ("15 g → 133 kcal · 0 P · 0 C · 15 G") calculada en Rust y validación inline de la cantidad
 - ✅ Eliminación lógica de alimentos del catálogo (`is_active`, migración v5) con long-press + confirmación; los históricos de `meal_entries` no se tocan
 - ✅ Entrada manual accesible como "Crear alimento personalizado" al final del buscador
@@ -70,7 +75,7 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ⏳ Pendiente: base de datos de alimentos con licencia libre, orientada al mercado mexicano
 - ⏳ Pendiente: SLM (solo si es necesario, como feature opcional)
 - ⏳ Pendiente: capturas y GitHub Release del APK
-- 📌 APK actual: 9.01 MB (9.008.532 bytes). Bajó desde 10.24 MB al quitar los símbolos (`strip = "strip"` en `package.metadata.android`) y activar `lto = "fat"` + `codegen-units = 1`. Umbral de alarma: 9.5 MB (por debajo). Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
+- 📌 APK actual: 9.34 MB (9.336.212 bytes) y `apksigner verify` devuelve `Verifies`. El logo vectorizado desde `LOGO.jpeg` (SVG de 141 KB) y el regreso al tema Morado elegante dejaron el APK ~16 KB por debajo del pico anterior. Umbral de alarma: 9.5 MB (por debajo). Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
 
 **Antes de decir "funciona", verificar que existe `target/release/apk/fragolina.apk` y que `apksigner verify` devuelve `Verifies`.**
 
@@ -96,7 +101,7 @@ fragolina/
 ├── src/
 │   ├── lib.rs            # Entry point android_main
 │   ├── domain/           # Estado, modelos, fechas, feedback y objetivos
-│   ├── data/             # SQLite: db.rs, repositories.rs, catalog.rs, seed_foods.sql
+│   ├── data/             # SQLite: db.rs, repositories.rs, catalog.rs, seed_foods.sql, seed_foods_extra.sql
 │   └── ui/               # bridge.rs: puente entre Slint y el dominio
 ├── res/                  # Recursos Android del launcher
 │   ├── values/colors.xml # ic_launcher_background = #ede4f5
@@ -115,7 +120,7 @@ fragolina/
     │   ├── meal_detail.slint
     │   └── settings.slint
     ├── assets/
-    │   └── strawberry.svg # Logo sticker de la fresa (256×256: contorno, borde blanco y semillas)
+    │   └── strawberry.svg # Logo sticker vectorizado (256×256: contorno negro, cuerpo rojo y semillas)
     ├── fonts/
     │   ├── PressStart2P-Regular.ttf # Fuente retro embebida (OFL)
     │   └── OFL.txt
@@ -123,6 +128,7 @@ fragolina/
         ├── food_search_dialog.slint  # Búsqueda predictiva + porción
         ├── food_form_dialog.slint    # Alta/edición manual
         ├── styled_scrollbar.slint
+        ├── scanlines.slint           # Overlay CRT
         └── ... # Cards, barras, feedback, botones y confirmación
 ```
 
@@ -181,7 +187,7 @@ componentes y gotchas de Slint. Este documento es la fuente de verdad.
 2. ✅ Persistencia SQLite + MealDetailScreen + entrada manual (completado)
 3. ✅ Motor de feedback Capa 1 OMS/FAO (completado)
 4. ✅ Perfil de usuario + metas personales (completado)
-5. ✅ Catálogo de 375 alimentos + búsqueda predictiva (completado)
+5. ✅ Catálogo de 419 alimentos + búsqueda predictiva y recientes (completado)
 6. ⏳ Base de datos de alimentos con licencia libre, orientada al mercado mexicano
 7. ⏳ Parser determinista FTS5
 8. ⏳ Capturas y primer release público del APK

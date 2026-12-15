@@ -26,4 +26,5 @@ fi
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-exec cargo apk2 build --target aarch64-linux-android --release "$@"
+# FUERZA EL TARGET LIBRERÍA: SIN --LIB, CARGO-APK2 PUEDE ELEGIR UN EXAMPLE //
+exec cargo apk2 build --lib --target aarch64-linux-android --release "$@"

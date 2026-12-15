@@ -103,41 +103,39 @@ pub fn nutrient_food_count(connection: &Connection) -> Result<i64, DataError> {
     )?)
 }
 
-//MAYUSCULAS// BUSCA ALIMENTOS POR TEXTO Y CATEGORÍA, SIN ACENTOS NI MAYÚSCULAS //
+//MAYUSCULAS// BUSCA ALIMENTOS POR TEXTO Y CATEGORÍA USANDO EL NOMBRE NORMALIZADO //
 pub fn search(
     connection: &Connection,
     query: &str,
     category: Option<&str>,
 ) -> Result<Vec<FoodRecord>, DataError> {
+    let needle = normalize(query);
+    let contains = format!("%{}%", escape_like(&needle));
+    let prefix = format!("{}%", escape_like(&needle));
+
     let mut statement = connection.prepare(&format!(
         "SELECT {FOOD_COLUMNS} FROM foods
          WHERE is_active = 1 AND (?1 IS NULL OR category = ?1)
-         ORDER BY name"
+           AND (?2 = '' OR name_normalized LIKE ?3 ESCAPE '\\')
+         ORDER BY CASE WHEN name_normalized LIKE ?4 ESCAPE '\\' THEN 0 ELSE 1 END,
+                  name_normalized"
     ))?;
 
-    let rows = statement.query_map(params![category], map_food)?;
-    let needle = normalize(query);
+    let rows = statement.query_map(params![category, needle, contains, prefix], map_food)?;
 
     let mut foods = Vec::new();
     for food in rows {
-        let food = food?;
-        if needle.is_empty() || normalize(&food.name).contains(&needle) {
-            foods.push(food);
-        }
+        foods.push(food?);
     }
 
-    //MAYUSCULAS// PRIORIZA LOS NOMBRES QUE EMPIEZAN POR EL TEXTO BUSCADO //
-    foods.sort_by(|left, right| {
-        let left_name = normalize(&left.name);
-        let right_name = normalize(&right.name);
-        let left_prefix = left_name.starts_with(&needle);
-        let right_prefix = right_name.starts_with(&needle);
-        right_prefix
-            .cmp(&left_prefix)
-            .then_with(|| left_name.cmp(&right_name))
-    });
-
     Ok(foods)
+}
+
+//MAYUSCULAS// NEUTRALIZA LOS COMODINES DE LIKE PARA QUE SE BUSQUEN LITERALES //
+fn escape_like(text: &str) -> String {
+    text.replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_")
 }
 
 //MAYUSCULAS// RECUPERA UN ALIMENTO POR ID, O NADA SI YA NO EXISTE //
@@ -502,6 +500,42 @@ mod tests {
             )
             .expect("duplicados");
         assert_eq!(duplicates, 0);
+    }
+
+    //MAYUSCULAS// LA COLUMNA GUARDADA DEBE SER IDÉNTICA A LA NORMALIZACIÓN DE RUST //
+    #[test]
+    fn los_nombres_normalizados_coinciden_con_rust() {
+        let connection = connection();
+        let mut statement = connection
+            .prepare("SELECT name, name_normalized FROM foods")
+            .expect("consulta");
+
+        let rows = statement
+            .query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })
+            .expect("filas");
+
+        for row in rows {
+            let (name, stored) = row.expect("fila");
+            assert_eq!(stored, normalize(&name), "nombre mal normalizado: {name}");
+        }
+    }
+
+    //MAYUSCULAS// LOS COMODINES DE SQLITE SE TRATAN COMO TEXTO LITERAL //
+    #[test]
+    fn la_busqueda_trata_los_comodines_como_texto() {
+        let connection = connection();
+
+        let percent = search(&connection, "%", None).expect("búsqueda");
+        assert!(!percent.is_empty());
+        assert!(percent.iter().all(|food| food.name.contains('%')));
+
+        let lean = search(&connection, "90%", None).expect("búsqueda");
+        assert_eq!(lean.len(), 1);
+        assert_eq!(lean[0].name, "Carne molida 90% magra");
+
+        assert!(search(&connection, "_", None).expect("búsqueda").is_empty());
     }
 
     //MAYUSCULAS// LOS INGREDIENTES GENÉRICOS DEBEN VENIR DE UNA TABLA PUBLICADA //

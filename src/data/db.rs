@@ -2,12 +2,13 @@
 
 use std::path::Path;
 
-use rusqlite::Connection;
+use rusqlite::{Connection, params};
 
 use super::DataError;
+use super::catalog;
 
 //MAYUSCULAS// VERSIÓN ACTUAL DEL ESQUEMA GUARDADA EN PRAGMA USER_VERSION //
-const SCHEMA_VERSION: i64 = 10;
+const SCHEMA_VERSION: i64 = 11;
 
 //MAYUSCULAS// ABRE LA BASE DE DATOS EN DISCO Y APLICA LA MIGRACIÓN //
 pub fn open(path: &Path) -> Result<Connection, DataError> {
@@ -64,6 +65,7 @@ pub fn migrate(connection: &Connection) -> Result<(), DataError> {
     add_food_active_column(connection)?;
     create_profile(connection)?;
     add_profile_name_column(connection)?;
+    add_food_normalized_column(connection)?;
 
     //MAYUSCULAS// MIGRACIÓN V5: RESEMBRAR EL CATÁLOGO CON LOS NUEVOS ALIMENTOS UNA SOLA VEZ //
     if previous_version < 5 && had_foods {
@@ -88,6 +90,9 @@ pub fn migrate(connection: &Connection) -> Result<(), DataError> {
         connection.execute_batch(include_str!("seed_foods_v10.sql"))?;
         connection.execute_batch(include_str!("seed_nutrients_v10.sql"))?;
     }
+
+    //MAYUSCULAS// MIGRACIÓN V11: NOMBRE NORMALIZADO PARA BUSCAR Y DEDUPLICAR //
+    backfill_normalized(connection)?;
 
     connection.pragma_update(None, "user_version", SCHEMA_VERSION)?;
     Ok(())
@@ -232,6 +237,47 @@ fn add_profile_name_column(connection: &Connection) -> Result<(), DataError> {
             .execute_batch("ALTER TABLE user_profile ADD COLUMN name TEXT NOT NULL DEFAULT '';")?;
     }
 
+    Ok(())
+}
+
+//MAYUSCULAS// AÑADE EL NOMBRE NORMALIZADO PARA BUSCAR Y DEDUPLICAR //
+fn add_food_normalized_column(connection: &Connection) -> Result<(), DataError> {
+    if !table_has_column(connection, "foods", "name_normalized")? {
+        connection.execute_batch(
+            "ALTER TABLE foods ADD COLUMN name_normalized TEXT;
+             CREATE INDEX IF NOT EXISTS idx_foods_normalized ON foods(name_normalized);",
+        )?;
+    }
+
+    Ok(())
+}
+
+//MAYUSCULAS// RELLENA LOS NOMBRES NORMALIZADOS QUE FALTEN, UNA SOLA VEZ POR ARRANQUE //
+fn backfill_normalized(connection: &Connection) -> Result<(), DataError> {
+    let transaction = connection.unchecked_transaction()?;
+
+    let pending = {
+        let mut statement =
+            transaction.prepare("SELECT id, name FROM foods WHERE name_normalized IS NULL")?;
+        let rows = statement.query_map([], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+        })?;
+
+        let mut pending = Vec::new();
+        for row in rows {
+            pending.push(row?);
+        }
+        pending
+    };
+
+    for (id, name) in pending {
+        transaction.execute(
+            "UPDATE foods SET name_normalized = ?1 WHERE id = ?2",
+            params![catalog::normalize(&name), id],
+        )?;
+    }
+
+    transaction.commit()?;
     Ok(())
 }
 
@@ -708,5 +754,34 @@ mod tests {
 
         assert_eq!(foods_before, foods_after);
         assert_eq!(nutrients_before, nutrients_after);
+    }
+
+    //MAYUSCULAS// LA V11 DEJA TODOS LOS NOMBRES NORMALIZADOS Y LA COLUMNA EXISTE //
+    #[test]
+    fn la_migracion_v11_normaliza_todos_los_nombres() {
+        let connection = open_in_memory().expect("conexión en memoria");
+
+        let pending: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM foods WHERE name_normalized IS NULL",
+                [],
+                |row| row.get(0),
+            )
+            .expect("nombres pendientes");
+        assert_eq!(pending, 0);
+
+        let normalized: String = connection
+            .query_row(
+                "SELECT name_normalized FROM foods WHERE name = 'Plátano'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("plátano normalizado");
+        assert_eq!(normalized, "platano");
+
+        let version: i64 = connection
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .expect("versión");
+        assert_eq!(version, SCHEMA_VERSION);
     }
 }

@@ -7,7 +7,7 @@ use rusqlite::Connection;
 use super::DataError;
 
 //MAYUSCULAS// VERSIÓN ACTUAL DEL ESQUEMA GUARDADA EN PRAGMA USER_VERSION //
-const SCHEMA_VERSION: i64 = 7;
+const SCHEMA_VERSION: i64 = 8;
 
 //MAYUSCULAS// ABRE LA BASE DE DATOS EN DISCO Y APLICA LA MIGRACIÓN //
 pub fn open(path: &Path) -> Result<Connection, DataError> {
@@ -68,6 +68,12 @@ pub fn migrate(connection: &Connection) -> Result<(), DataError> {
     //MAYUSCULAS// MIGRACIÓN V5: RESEMBRAR EL CATÁLOGO CON LOS NUEVOS ALIMENTOS UNA SOLA VEZ //
     if previous_version < 5 && had_foods {
         reseed_catalog(connection)?;
+    }
+
+    //MAYUSCULAS// MIGRACIÓN V8: AÑADE ALIMENTOS NUEVOS SIN TOCAR LOS EXISTENTES //
+    //MAYUSCULAS// EL UNIQUE DE LA COLUMNA NAME HACE LA INSERCIÓN IDEMPOTENTE //
+    if previous_version < 8 {
+        connection.execute_batch(include_str!("seed_foods_extra.sql"))?;
     }
 
     connection.pragma_update(None, "user_version", SCHEMA_VERSION)?;
@@ -542,5 +548,30 @@ mod tests {
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .expect("versión");
         assert_eq!(version, SCHEMA_VERSION);
+    }
+
+    //MAYUSCULAS// LA V8 AÑADE ALIMENTOS NUEVOS UNA SOLA VEZ, SIN DUPLICARLOS //
+    #[test]
+    fn la_migracion_v8_anade_alimentos_sin_duplicar() {
+        let connection = open_in_memory().expect("conexión en memoria");
+
+        let added: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM foods WHERE name IN ('Jitomate', 'Tlayuda', 'Tofu firme')",
+                [],
+                |row| row.get(0),
+            )
+            .expect("alimentos nuevos");
+        assert_eq!(added, 3);
+
+        //MAYUSCULAS// REPETIR LA MIGRACIÓN NO DEBE CREAR FILAS EXTRA //
+        let before: i64 = connection
+            .query_row("SELECT COUNT(*) FROM foods", [], |row| row.get(0))
+            .expect("conteo previo");
+        migrate(&connection).expect("segunda migración");
+        let after: i64 = connection
+            .query_row("SELECT COUNT(*) FROM foods", [], |row| row.get(0))
+            .expect("conteo posterior");
+        assert_eq!(before, after);
     }
 }

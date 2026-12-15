@@ -638,6 +638,11 @@ pub fn setup(window: &MainWindow, database_path: &Path) {
 fn category_names(connection: &Connection) -> Vec<SharedString> {
     let mut names = vec![SharedString::from("Todas")];
 
+    //MAYUSCULAS// "RECIENTES" SOLO APARECE SI YA HAY HISTORIAL DE ALIMENTOS //
+    if has_recent(connection) {
+        names.push(SharedString::from("Recientes"));
+    }
+
     if let Ok(categories) = catalog::categories(connection) {
         names.extend(
             categories
@@ -655,14 +660,38 @@ fn category_name(connection: &Connection, index: i32) -> Option<String> {
         return None;
     }
 
+    //MAYUSCULAS// EL CHIP EXTRA DESPLAZA LAS CATEGORÍAS REALES UNA POSICIÓN //
+    let offset = i32::from(has_recent(connection));
+    if offset == 1 && index == 1 {
+        return Some(String::from("Recientes"));
+    }
+
     catalog::categories(connection)
         .ok()?
-        .get(index as usize - 1)
+        .get((index - 1 - offset) as usize)
         .cloned()
+}
+
+//MAYUSCULAS// INDICA SI HAY AL MENOS UN ALIMENTO EN EL HISTORIAL DE ENTRADAS //
+fn has_recent(connection: &Connection) -> bool {
+    catalog::recent(connection, 1)
+        .map(|foods| !foods.is_empty())
+        .unwrap_or(false)
 }
 
 //MAYUSCULAS// BUSCA EN EL CATÁLOGO Y CONVIERTE EL RESULTADO EN FILAS DE SLINT //
 fn catalog_rows(connection: &Connection, text: &str, category: Option<&str>) -> Vec<FoodRow> {
+    //MAYUSCULAS// "RECIENTES" NO ES UNA CATEGORÍA REAL: SALE DEL HISTORIAL DE ENTRADAS //
+    if category == Some("Recientes") {
+        let needle = catalog::normalize(text);
+        return catalog::recent(connection, 24)
+            .unwrap_or_default()
+            .iter()
+            .filter(|food| needle.is_empty() || catalog::normalize(&food.name).contains(&needle))
+            .map(food_row)
+            .collect();
+    }
+
     match catalog::search(connection, text, category) {
         Ok(foods) => foods.iter().map(food_row).collect(),
         Err(error) => {

@@ -107,6 +107,32 @@ pub fn find(connection: &Connection, id: i64) -> Result<Option<FoodRecord>, Data
     }
 }
 
+//MAYUSCULAS// ÚLTIMOS ALIMENTOS REGISTRADOS, SIN REPETIR, PARA EL CHIP "RECIENTES" //
+pub fn recent(connection: &Connection, limit: usize) -> Result<Vec<FoodRecord>, DataError> {
+    let mut statement = connection.prepare(
+        "SELECT f.id, f.name, f.category, f.source, f.portion_type, f.base_grams,
+                f.calories, f.protein, f.carbs, f.fat, f.sodium, f.fiber
+         FROM foods f
+         JOIN (
+             SELECT name, MAX(id) AS last_id
+             FROM meal_entries
+             GROUP BY name
+             ORDER BY last_id DESC
+             LIMIT ?1
+         ) recent ON recent.name = f.name
+         WHERE f.is_active = 1
+         ORDER BY recent.last_id DESC",
+    )?;
+
+    let rows = statement.query_map([limit as i64], map_food)?;
+    let mut foods = Vec::new();
+    for food in rows {
+        foods.push(food?);
+    }
+
+    Ok(foods)
+}
+
 //MAYUSCULAS// DESACTIVA UN ALIMENTO SIN BORRARLO PARA NO ROMPER HISTÓRICOS //
 pub fn deactivate(connection: &Connection, id: i64) -> Result<usize, DataError> {
     let updated =
@@ -486,5 +512,32 @@ mod tests {
             assert!((input.protein - 0.0).abs() < 1e-9);
             assert!(input.is_valid());
         }
+    }
+
+    #[test]
+    fn los_recientes_salen_del_historial_sin_repetirse() {
+        let connection = connection();
+
+        for (index, name) in [
+            (0, "Aceite de oliva"),
+            (0, "Plátano"),
+            (1, "Aceite de oliva"),
+        ] {
+            connection
+                .execute(
+                    "INSERT INTO meal_entries
+                     (date, meal_index, name, grams, calories, protein, carbs, fat, sodium, fiber)
+                     VALUES ('2026-12-14', ?1, ?2, 100, 100, 1, 1, 1, 0, 0)",
+                    rusqlite::params![index, name],
+                )
+                .expect("entrada de prueba");
+        }
+
+        let foods = recent(&connection, 10).expect("recientes");
+        let names: Vec<&str> = foods.iter().map(|food| food.name.as_str()).collect();
+
+        //MAYUSCULAS// LA ÚLTIMA VEZ USADO MANDA Y CADA NOMBRE APARECE UNA SOLA VEZ //
+        assert_eq!(names, vec!["Aceite de oliva", "Plátano"]);
+        assert_eq!(recent(&connection, 1).expect("límite").len(), 1);
     }
 }

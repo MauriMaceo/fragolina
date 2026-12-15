@@ -52,7 +52,7 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ✅ Fecha activa en el header de la pantalla principal
 - ✅ Calendario de días pasados (migración v7, `app_state.install_date` con backfill a hoy): cards 88/96 px desde ayer hasta `install_date` o los últimos 90 días, con totales, comidas y alimentos; días sin registros incluidos
 - ✅ DaySummaryScreen de solo lectura: totales del día sin barras ni feedback, cards de comida con sus alimentos y macros, sin botones de edición; conserva las comidas inactivas y oculta las vacías
-- ✅ MealDetailScreen con lista de alimentos, feedback y entrada manual
+- ✅ MealDetailScreen con lista de alimentos y feedback; el ajuste de porción recalcula los macros sin editarlos
 - ✅ AddFoodDialog, EditFoodDialog, DeleteConfirm
 - ✅ Motor de reglas Capa 1 OMS/FAO (6 reglas, por comida y por día)
 - ✅ FeedbackList unificado y adaptativo: completo en MainScreen y en MealDetailScreen, sin tope de altura ni scroll interno; 0 mensajes no se renderiza y la altura crece con el contenido
@@ -61,22 +61,24 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ✅ Fuente Press Start 2P solo en el splash; el resto de la UI usa la tipografía del sistema con barras de macros continuas de 6 px
 - ✅ Overlay CRT `Scanlines` (40 líneas) solo en el splash, junto al glitch RGB
 - ✅ Renderizador headless `examples/preview.rs` (renderer software de Slint, sin emulador): captura `main`, `splash`, `meal`, `summary`, `calendar`, `settings`, `search`, `form` y los modales
-- ✅ Catálogo de 434 alimentos con columna `source` (BEDCA 150 / USDA 164 / manual 120) y búsqueda predictiva (sin acentos ni mayúsculas, prioriza los nombres que empiezan por el texto), 3 tipos de porción (`grams`/`unit`/`size`) y 147 variantes de tamaño
+- ✅ Catálogo de 523 alimentos con columna `source` (BEDCA 151 / USDA 175 / manual 197) y búsqueda predictiva (sin acentos ni mayúsculas, prioriza los nombres que empiezan por el texto), 3 tipos de porción (`grams`/`unit`/`size`) y 159 variantes de tamaño
 - ✅ Chip "Recientes" en el buscador: los últimos alimentos registrados salen del historial de `meal_entries` y se filtran también por texto
 - ✅ Migración v8 (`seed_foods_extra.sql`): añade 44 alimentos sin tocar los existentes, idempotente por el `UNIQUE(name)`
 - ✅ Migración v9 (`seed_foods_extra_v9.sql`): picadas, enchiladas por pieza, huevos en salsa roja/verde, Nutella, crema de cacahuate, Zucaritas, Cheerios, Corn Flakes, Choco Krispis y Special K con porciones por cucharada o taza
+- ✅ Migración v10 (`seed_foods_v10.sql`): categoría **Mexicanos** con 109 platillos por pieza (moles, barbacoa, cemitas y tortas, gorditas, empanadas, bocoles, huevos, tamales, tacos, tostadas, sincronizadas, chiles en nogada, caldos); papas en todas sus formas, hamburguesas con queso y de pollo, cuatro pizzas con rebanada chica/mediana/grande, bebidas alcohólicas y aguas tradicionales, gelatina con y sin azúcar
+- ✅ Micronutrientes (migración v10, tabla `food_nutrients`): vitaminas A, B12, C y D, folato, calcio, hierro, magnesio, potasio y zinc por cada 100 g; la ficha del buscador muestra los cuatro primeros con su unidad
 - ✅ Vista previa en vivo de la porción en FoodSearchDialog ("15 g → 133 kcal · 0 P · 0 C · 15 G") calculada en Rust y validación inline de la cantidad
 - ✅ Eliminación lógica de alimentos del catálogo (`is_active`, migración v5) con long-press + confirmación; los históricos de `meal_entries` no se tocan
-- ✅ Entrada manual accesible como "Crear alimento personalizado" al final del buscador
+- ✅ El usuario nunca teclea macros: se elimina "Crear alimento personalizado" (todo sale del catálogo) y "Editar" solo ajusta la porción en gramos, recalculando los macros desde la entrada guardada
 - ⚠️ Deuda técnica: `detached_names` se sobrescribe en cada reducción; reducir dos veces puede perder nombres históricos (fallback "Comida N"). No tocar por ahora.
 - ⏳ Pendiente: verificación visual en dispositivo del sizing de cards, persistencia y feedback
 - ⏳ Pendiente: parser determinista FTS5
 - ✅ Perfil de usuario (Capa 2) y metas personalizadas (Capa 3) con cálculo en vivo y guardado automático
 - ✅ Nombre opcional del usuario (migración v6, columna `user_profile.name`): campo en Settings y saludo "Hola, {nombre}" bajo la fecha solo si no está vacío
-- ⏳ Pendiente: base de datos de alimentos con licencia libre, orientada al mercado mexicano
+- ⏳ Pendiente: importar un volcado con licencia libre (USDA FoodData Central CC0 u Open Food Facts ODbL) mediante un script offline en `tools/`
 - ⏳ Pendiente: SLM (solo si es necesario, como feature opcional)
 - ⏳ Pendiente: capturas y GitHub Release del APK
-- 📌 APK actual: 9.34 MB (9.344.404 bytes) y `apksigner verify` devuelve `Verifies`. La migración v9 (15 alimentos y 27 variantes) sumó ~8 KB; sigue muy por debajo del umbral de 9.5 MB. Umbral de alarma: 9.5 MB (por debajo). Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
+- 📌 APK actual: 9.32 MB (9.323.924 bytes) y `apksigner verify` devuelve `Verifies`. La v10 sumó 89 alimentos, 12 variantes y 95 micronutrientes (~20 KB), pero la salida del formulario manual compensó de sobra: el APK bajó 20 KB respecto de la v9. Umbral de alarma: 9.5 MB (por debajo). Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
 
 **Antes de decir "funciona", verificar que existe `target/release/apk/fragolina.apk` y que `apksigner verify` devuelve `Verifies`.**
 
@@ -102,7 +104,7 @@ fragolina/
 ├── src/
 │   ├── lib.rs            # Entry point android_main
 │   ├── domain/           # Estado, modelos, fechas, feedback y objetivos
-│   ├── data/             # SQLite: db.rs, repositories.rs, catalog.rs, seed_foods.sql, seed_foods_extra.sql, seed_foods_extra_v9.sql
+│   ├── data/             # SQLite: db.rs, repositories.rs, catalog.rs, seed_foods*.sql, seed_nutrients_v10.sql
 │   └── ui/               # bridge.rs: puente entre Slint y el dominio
 ├── res/                  # Recursos Android del launcher
 │   ├── values/colors.xml # ic_launcher_background = #ede4f5
@@ -188,11 +190,12 @@ componentes y gotchas de Slint. Este documento es la fuente de verdad.
 2. ✅ Persistencia SQLite + MealDetailScreen + entrada manual (completado)
 3. ✅ Motor de feedback Capa 1 OMS/FAO (completado)
 4. ✅ Perfil de usuario + metas personales (completado)
-5. ✅ Catálogo de 419 alimentos + búsqueda predictiva y recientes (completado)
-6. ⏳ Base de datos de alimentos con licencia libre, orientada al mercado mexicano
-7. ⏳ Parser determinista FTS5
-8. ⏳ Capturas y primer release público del APK
-9. ⏳ SLM (feature opcional)
+5. ✅ Catálogo de 523 alimentos + búsqueda predictiva y recientes (completado)
+6. ✅ Micronutrientes por cada 100 g y alta de cocina regional mexicana (completado)
+7. ⏳ Importación de un volcado con licencia libre (USDA CC0 / Open Food Facts ODbL)
+8. ⏳ Parser determinista FTS5
+9. ⏳ Capturas y primer release público del APK
+10. ⏳ SLM (feature opcional)
 
 La app está enfocada al mercado mexicano. La base de datos actual es una semilla
 derivada de BEDCA/USDA y debe sustituirse por una fuente con licencia libre

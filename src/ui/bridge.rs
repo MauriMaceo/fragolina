@@ -9,7 +9,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::data::{catalog, db, repositories};
 use crate::domain::date;
-use crate::domain::models::{FeedbackMessage, FoodEntry, FoodInput, MealTotals, MealView};
+use crate::domain::models::{FeedbackMessage, FoodEntry, MealTotals, MealView};
 use crate::domain::profile::{ActivityLevel, Gender, Goal, UserProfile};
 use crate::domain::state::AppState;
 use crate::domain::targets::{self, Targets};
@@ -230,6 +230,7 @@ pub fn setup(window: &MainWindow, database_path: &Path) {
                 window.set_search_variant(1);
                 window.set_search_amount(SharedString::from(""));
                 window.set_search_preview(empty_preview());
+                window.set_search_nutrients(SharedString::from(""));
                 window.set_search_open(true);
             }
         });
@@ -251,6 +252,7 @@ pub fn setup(window: &MainWindow, database_path: &Path) {
                 window.set_search_variant(1);
                 window.set_search_amount(SharedString::from(""));
                 window.set_search_preview(empty_preview());
+                window.set_search_nutrients(SharedString::from(""));
             }
         });
     }
@@ -303,6 +305,7 @@ pub fn setup(window: &MainWindow, database_path: &Path) {
                     parse_amount(amount),
                     default_multiplier,
                 ));
+                window.set_search_nutrients(nutrients_text(&connection, food.id));
             }
         });
     }
@@ -455,28 +458,14 @@ pub fn setup(window: &MainWindow, database_path: &Path) {
                 window.set_search_variant(0);
                 window.set_search_amount(SharedString::from(""));
                 window.set_search_preview(empty_preview());
+                window.set_search_nutrients(SharedString::from(""));
             }
 
             window.set_catalog_delete_open(false);
         });
     }
 
-    //MAYUSCULAS// ABRE EL FORMULARIO VACÍO PARA AÑADIR UN ALIMENTO A UNA COMIDA //
-    {
-        let weak = window.as_weak();
-
-        window.on_open_add_food(move |meal_index| {
-            if let Some(window) = weak.upgrade() {
-                window.set_food_form_meal(meal_index);
-                window.set_food_form_entry(-1);
-                window.set_food_form_editing(false);
-                window.set_food_form_draft(FoodDraft::default());
-                window.set_food_form_open(true);
-            }
-        });
-    }
-
-    //MAYUSCULAS// ABRE EL FORMULARIO CON LOS DATOS DEL ALIMENTO QUE SE QUIERE EDITAR //
+    //MAYUSCULAS// ABRE EL DIÁLOGO CON LOS DATOS DEL ALIMENTO QUE SE QUIERE AJUSTAR //
     {
         let state = Rc::clone(&state);
         let weak = window.as_weak();
@@ -501,7 +490,6 @@ pub fn setup(window: &MainWindow, database_path: &Path) {
             if let Some(window) = weak.upgrade() {
                 window.set_food_form_meal(meal_index);
                 window.set_food_form_entry(entry_id);
-                window.set_food_form_editing(true);
                 window.set_food_form_draft(draft);
                 window.set_food_form_open(true);
             }
@@ -536,41 +524,56 @@ pub fn setup(window: &MainWindow, database_path: &Path) {
         });
     }
 
-    //MAYUSCULAS// INSERTA O ACTUALIZA UN ALIMENTO, PERSISTE Y REPUBLICA TODO //
+    //MAYUSCULAS// AJUSTA LA PORCIÓN DE UNA ENTRADA YA GUARDADA //
+    //MAYUSCULAS// LOS MACROS SE ESCALAN DESDE EL REGISTRO ORIGINAL, NUNCA SE TECLEAN //
     {
         let state = Rc::clone(&state);
         let connection = Rc::clone(&connection);
         let weak = window.as_weak();
 
-        window.on_save_food(move |meal_index, entry_id, draft| {
-            let input = food_input(&draft);
-            if !input.is_valid() {
+        window.on_save_food(move |_meal_index, entry_id, draft| {
+            if entry_id < 0 {
                 return;
             }
 
-            let active_date = match state.try_borrow() {
-                Ok(app) => app.current_date().to_string(),
-                Err(_) => return,
+            let grams = f64::from(draft.grams);
+            if !grams.is_finite() || grams <= 0.0 {
+                return;
+            }
+
+            let stored = match state.try_borrow() {
+                Ok(app) => app
+                    .entries()
+                    .iter()
+                    .find(|entry| entry.id == i64::from(entry_id))
+                    .cloned(),
+                Err(_) => None,
             };
 
-            let saved = if entry_id < 0 {
-                repositories::insert_entry(&connection, &active_date, meal_index, &input)
-            } else {
-                let entry = FoodEntry {
-                    id: i64::from(entry_id),
-                    meal_index,
-                    name: input.name.clone(),
-                    grams: input.grams,
-                    calories: input.calories,
-                    protein: input.protein,
-                    carbs: input.carbs,
-                    fat: input.fat,
-                    sodium: input.sodium,
-                    fiber: input.fiber,
-                };
-
-                repositories::update_entry(&connection, &entry).map(|()| entry)
+            let Some(stored) = stored else {
+                return;
             };
+
+            if stored.grams <= 0.0 {
+                return;
+            }
+
+            //MAYUSCULAS// LA PORCIÓN ES PROPORCIONAL: LOS MACROS CONSERVAN SU PROPORCIÓN //
+            let factor = grams / stored.grams;
+            let entry = FoodEntry {
+                id: stored.id,
+                meal_index: stored.meal_index,
+                name: stored.name.clone(),
+                grams,
+                calories: stored.calories * factor,
+                protein: stored.protein * factor,
+                carbs: stored.carbs * factor,
+                fat: stored.fat * factor,
+                sodium: stored.sodium * factor,
+                fiber: stored.fiber * factor,
+            };
+
+            let saved = repositories::update_entry(&connection, &entry).map(|()| entry);
 
             let entry = match saved {
                 Ok(entry) => entry,
@@ -586,11 +589,7 @@ pub fn setup(window: &MainWindow, database_path: &Path) {
                     Err(_) => return,
                 };
 
-                if entry_id < 0 {
-                    app.add_entry(entry);
-                } else {
-                    app.replace_entry(entry);
-                }
+                app.replace_entry(entry);
             }
 
             if let Some(window) = weak.upgrade() {
@@ -716,6 +715,44 @@ fn food_row(food: &catalog::FoodRecord) -> FoodRow {
         sodium: to_f32(food.sodium),
         fiber: to_f32(food.fiber),
         detail: SharedString::from(food_detail(food)),
+    }
+}
+
+//MAYUSCULAS// LÍNEA COMPACTA CON LOS MICRONUTRIENTES DEL ALIMENTO ELEGIDO //
+fn nutrients_text(connection: &Connection, food_id: i64) -> SharedString {
+    let Ok(nutrients) = catalog::nutrients(connection, food_id) else {
+        return SharedString::from("");
+    };
+
+    if nutrients.is_empty() {
+        return SharedString::from("");
+    }
+
+    //MAYUSCULAS// CUATRO COMO MUCHO: LA LÍNEA DEBE CABER EN UNA PANTALLA DE 360 PX //
+    let parts: Vec<String> = nutrients
+        .iter()
+        .take(4)
+        .map(|nutrient| {
+            format!(
+                "{} {} {}",
+                catalog::nutrient_label(&nutrient.nutrient),
+                compact_amount(nutrient.amount),
+                catalog::nutrient_unit(&nutrient.nutrient)
+            )
+        })
+        .collect();
+
+    SharedString::from(format!("{} (por 100 g)", parts.join(" · ")))
+}
+
+//MAYUSCULAS// CIFRA CORTA SEGÚN SU MAGNITUD: 123, 8.7 O 0.73 //
+fn compact_amount(value: f64) -> String {
+    if value >= 10.0 {
+        format!("{value:.0}")
+    } else if value >= 1.0 {
+        format!("{value:.1}")
+    } else {
+        format!("{value:.2}")
     }
 }
 
@@ -1167,21 +1204,6 @@ fn goal_from_index(index: i32) -> Goal {
     }
 }
 
-//MAYUSCULAS// CONVIERTE EL BORRADOR DE SLINT EN DATOS VALIDADOS DEL DOMINIO //
-fn food_input(draft: &FoodDraft) -> FoodInput {
-    FoodInput {
-        name: draft.name.to_string(),
-        grams: f64::from(draft.grams),
-        calories: f64::from(draft.calories),
-        protein: f64::from(draft.protein),
-        carbs: f64::from(draft.carbs),
-        fat: f64::from(draft.fat),
-        sodium: f64::from(draft.sodium),
-        fiber: f64::from(draft.fiber),
-    }
-    .sanitized()
-}
-
 //MAYUSCULAS// RELLENA EL FORMULARIO CON LOS DATOS DE UNA ENTRADA EXISTENTE //
 fn draft_from_entry(entry: &FoodEntry) -> FoodDraft {
     FoodDraft {
@@ -1234,7 +1256,8 @@ fn capitalize_first(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        calendar_start, capitalize_first, count_label, grouped, meal_row, parse_amount, preview_row,
+        calendar_start, capitalize_first, compact_amount, count_label, grouped, meal_row,
+        parse_amount, preview_row,
     };
     use crate::domain::models::FoodEntry;
     use crate::domain::state::AppState;
@@ -1358,5 +1381,12 @@ mod tests {
         assert!((parse_amount(" 1.5 ") - 1.5).abs() < 1e-9);
         assert!((parse_amount("") - 0.0).abs() < 1e-9);
         assert!((parse_amount("abc") - 0.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn las_cifras_de_micronutrientes_se_abrevian() {
+        assert_eq!(compact_amount(53.0), "53");
+        assert_eq!(compact_amount(8.7), "8.7");
+        assert_eq!(compact_amount(0.73), "0.73");
     }
 }

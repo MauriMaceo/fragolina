@@ -34,6 +34,13 @@ pub struct VariantRecord {
     pub multiplier: f64,
 }
 
+//MAYUSCULAS// MICRONUTRIENTE POR 100 G DE UN ALIMENTO //
+#[derive(Debug, Clone, PartialEq)]
+pub struct NutrientRecord {
+    pub nutrient: String,
+    pub amount: f64,
+}
+
 //MAYUSCULAS// RESULTADO DEL CÁLCULO DE UNA PORCIÓN: GRAMOS REALES Y FACTOR DE MACROS //
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Portion {
@@ -47,16 +54,17 @@ pub fn categories(connection: &Connection) -> Result<Vec<String>, DataError> {
         "SELECT DISTINCT category FROM foods
          WHERE is_active = 1
          ORDER BY CASE category
-             WHEN 'Proteínas' THEN 0
-             WHEN 'Comidas' THEN 1
-             WHEN 'Comerciales' THEN 2
-             WHEN 'Cereales' THEN 3
-             WHEN 'Verduras' THEN 4
-             WHEN 'Frutas' THEN 5
-             WHEN 'Lácteos' THEN 6
-             WHEN 'Legumbres' THEN 7
-             WHEN 'Bebidas' THEN 8
-             ELSE 9
+             WHEN 'Mexicanos' THEN 0
+             WHEN 'Proteínas' THEN 1
+             WHEN 'Comidas' THEN 2
+             WHEN 'Comerciales' THEN 3
+             WHEN 'Cereales' THEN 4
+             WHEN 'Verduras' THEN 5
+             WHEN 'Frutas' THEN 6
+             WHEN 'Lácteos' THEN 7
+             WHEN 'Legumbres' THEN 8
+             WHEN 'Bebidas' THEN 9
+             ELSE 10
          END, category",
     )?;
 
@@ -174,6 +182,74 @@ pub fn variants(connection: &Connection, food_id: i64) -> Result<Vec<VariantReco
     }
 
     Ok(variants)
+}
+
+//MAYUSCULAS// MICRONUTRIENTES DE UN ALIMENTO POR CADA 100 G //
+pub fn nutrients(connection: &Connection, food_id: i64) -> Result<Vec<NutrientRecord>, DataError> {
+    let mut statement = connection.prepare(
+        "SELECT nutrient, amount FROM food_nutrients
+         WHERE food_id = ?1 AND amount > 0
+         ORDER BY nutrient",
+    )?;
+
+    let rows = statement.query_map([food_id], |row| {
+        Ok(NutrientRecord {
+            nutrient: row.get(0)?,
+            amount: row.get(1)?,
+        })
+    })?;
+
+    let mut nutrients = Vec::new();
+    for nutrient in rows {
+        nutrients.push(nutrient?);
+    }
+
+    //MAYUSCULAS// ORDEN FIJO DE PRESENTACIÓN, INDEPENDIENTE DEL ALFABETO SQL //
+    nutrients.sort_by_key(|nutrient| nutrient_rank(&nutrient.nutrient));
+
+    Ok(nutrients)
+}
+
+//MAYUSCULAS// NOMBRE VISIBLE DE CADA MICRONUTRIENTE //
+pub fn nutrient_label(code: &str) -> &'static str {
+    match code {
+        "vitamin_a" => "Vit. A",
+        "vitamin_b12" => "Vit. B12",
+        "vitamin_c" => "Vit. C",
+        "vitamin_d" => "Vit. D",
+        "folate" => "Folato",
+        "calcium" => "Calcio",
+        "iron" => "Hierro",
+        "magnesium" => "Magnesio",
+        "potassium" => "Potasio",
+        "zinc" => "Zinc",
+        _ => "Otro",
+    }
+}
+
+//MAYUSCULAS// UNIDAD DE CADA MICRONUTRIENTE //
+pub fn nutrient_unit(code: &str) -> &'static str {
+    match code {
+        "vitamin_a" | "vitamin_b12" | "vitamin_d" | "folate" => "µg",
+        _ => "mg",
+    }
+}
+
+//MAYUSCULAS// PRIORIDAD DE PRESENTACIÓN: VITAMINAS ANTES QUE MINERALES //
+fn nutrient_rank(code: &str) -> u8 {
+    match code {
+        "vitamin_a" => 0,
+        "vitamin_b12" => 1,
+        "vitamin_c" => 2,
+        "vitamin_d" => 3,
+        "folate" => 4,
+        "calcium" => 5,
+        "iron" => 6,
+        "magnesium" => 7,
+        "potassium" => 8,
+        "zinc" => 9,
+        _ => 10,
+    }
 }
 
 //MAYUSCULAS// CALCULA GRAMOS Y FACTOR DE MACROS SEGÚN EL TIPO DE PORCIÓN //
@@ -403,12 +479,11 @@ mod tests {
         assert_eq!(duplicates, 0);
     }
 
+    //MAYUSCULAS// LOS INGREDIENTES GENÉRICOS DEBEN VENIR DE UNA TABLA PUBLICADA //
+    //MAYUSCULAS// LOS PLATILLOS PREPARADOS SON ESTIMACIONES DE RECETA Y NO SE EXIGEN //
     #[test]
-    fn las_fuentes_son_conocidas_y_la_mayoria_tiene_referencia() {
+    fn las_fuentes_son_conocidas_y_los_ingredientes_tienen_referencia() {
         let connection = connection();
-        let total: i64 = connection
-            .query_row("SELECT COUNT(*) FROM foods", [], |row| row.get(0))
-            .expect("total");
         let unknown: i64 = connection
             .query_row(
                 "SELECT COUNT(*) FROM foods WHERE source NOT IN ('BEDCA', 'USDA', 'manual')",
@@ -418,16 +493,28 @@ mod tests {
             .expect("fuentes desconocidas");
         assert_eq!(unknown, 0);
 
-        let manual: i64 = connection
+        let ingredients: i64 = connection
             .query_row(
-                "SELECT COUNT(*) FROM foods WHERE source = 'manual'",
+                "SELECT COUNT(*) FROM foods WHERE category IN
+                    ('Proteínas', 'Cereales', 'Verduras', 'Frutas', 'Lácteos', 'Legumbres')",
                 [],
                 |row| row.get(0),
             )
-            .expect("manuales");
+            .expect("ingredientes");
+
+        let referenced: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM foods
+                 WHERE source IN ('BEDCA', 'USDA') AND category IN
+                    ('Proteínas', 'Cereales', 'Verduras', 'Frutas', 'Lácteos', 'Legumbres')",
+                [],
+                |row| row.get(0),
+            )
+            .expect("ingredientes con referencia");
+
         assert!(
-            manual * 100 <= total * 30,
-            "manual = {manual} de {total}, supera el 30 %"
+            referenced * 100 >= ingredients * 80,
+            "solo {referenced} de {ingredients} ingredientes tienen referencia"
         );
     }
 
@@ -566,5 +653,48 @@ mod tests {
         //MAYUSCULAS// LA ÚLTIMA VEZ USADO MANDA Y CADA NOMBRE APARECE UNA SOLA VEZ //
         assert_eq!(names, vec!["Aceite de oliva", "Plátano"]);
         assert_eq!(recent(&connection, 1).expect("límite").len(), 1);
+    }
+
+    //MAYUSCULAS// LOS MICRONUTRIENTES SALEN DE LA TABLA Y RESPETAN EL ORDEN DE PRESENTACIÓN //
+    #[test]
+    fn los_micronutrientes_salen_ordenados_por_prioridad() {
+        let connection = connection();
+        let espinaca = search(&connection, "Espinaca", None)
+            .expect("búsqueda")
+            .into_iter()
+            .find(|food| food.name == "Espinaca")
+            .expect("espinaca");
+
+        let codes: Vec<String> = nutrients(&connection, espinaca.id)
+            .expect("nutrientes")
+            .into_iter()
+            .map(|nutrient| nutrient.nutrient)
+            .collect();
+
+        assert_eq!(
+            codes,
+            vec!["vitamin_a", "vitamin_c", "folate", "calcium", "iron"]
+        );
+
+        assert_eq!(nutrient_label("iron"), "Hierro");
+        assert_eq!(nutrient_unit("folate"), "µg");
+        assert_eq!(nutrient_unit("calcium"), "mg");
+    }
+
+    //MAYUSCULAS// UN ALIMENTO SIN DATOS DEVUELVE UNA LISTA VACÍA, NO UN ERROR //
+    #[test]
+    fn un_alimento_sin_micronutrientes_devuelve_lista_vacia() {
+        let connection = connection();
+        let agua = search(&connection, "Vaso de agua", None)
+            .expect("búsqueda")
+            .into_iter()
+            .find(|food| food.name == "Vaso de agua")
+            .expect("agua");
+
+        assert!(
+            nutrients(&connection, agua.id)
+                .expect("nutrientes")
+                .is_empty()
+        );
     }
 }

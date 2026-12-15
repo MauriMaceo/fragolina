@@ -44,7 +44,6 @@ export component MainWindow inherits Window {
 
     //MAYUSCULAS// ESTADO DEL FORMULARIO DE ALIMENTO, COMPARTIDO CON RUST //
     in-out property <bool> food-form-open: false;
-    in-out property <bool> food-form-editing: false;
     in-out property <int> food-form-meal: -1;
     in-out property <int> food-form-entry: -1;
     in-out property <FoodDraft> food-form-draft;
@@ -61,6 +60,7 @@ export component MainWindow inherits Window {
     in-out property <int> search-variant: 1;
     in-out property <string> search-amount: "";
     in-out property <FoodPreview> search-preview;
+    in-out property <string> search-nutrients: "";
 
     //MAYUSCULAS// ESTADO DEL MODAL DE BORRADO DEL CATÁLOGO //
     in-out property <bool> catalog-delete-open: false;
@@ -97,7 +97,6 @@ export component MainWindow inherits Window {
     callback preview-catalog-food(int, string, float);
     callback open-catalog-delete-confirm(int);
     callback delete-catalog-food(int);
-    callback open-add-food(int);
     callback open-edit-food(int, int);
     callback open-delete-confirm(int, int);
     callback save-food(int, int, FoodDraft);
@@ -256,6 +255,7 @@ export component MainWindow inherits Window {
         selected-variant <=> root.search-variant;
         amount-text <=> root.search-amount;
         preview: root.search-preview;
+        nutrients: root.search-nutrients;
 
         close => {
             root.search-open = false;
@@ -285,18 +285,11 @@ export component MainWindow inherits Window {
         catalog-delete-requested(food) => {
             root.open-catalog-delete-confirm(food);
         }
-
-        //MAYUSCULAS// EL ALTA MANUAL SE ABRE CON LA MISMA COMIDA DESTINO //
-        new-custom-food => {
-            root.search-open = false;
-            root.open-add-food(root.search-meal);
-        }
     }
 
-    //MAYUSCULAS// DIÁLOGO DE AÑADIR O EDITAR ALIMENTO, CREADO SOLO AL ABRIRSE //
+    //MAYUSCULAS// DIÁLOGO PARA AJUSTAR LA PORCIÓN, CREADO SOLO AL ABRIRSE //
     if root.food-form-open : FoodFormDialog {
-        editing: root.food-form-editing;
-        draft: root.food-form-draft;
+        draft <=> root.food-form-draft;
 
         cancel => {
             root.food-form-open = false;

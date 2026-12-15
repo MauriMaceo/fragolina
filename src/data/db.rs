@@ -7,7 +7,7 @@ use rusqlite::Connection;
 use super::DataError;
 
 //MAYUSCULAS// VERSIÓN ACTUAL DEL ESQUEMA GUARDADA EN PRAGMA USER_VERSION //
-const SCHEMA_VERSION: i64 = 9;
+const SCHEMA_VERSION: i64 = 10;
 
 //MAYUSCULAS// ABRE LA BASE DE DATOS EN DISCO Y APLICA LA MIGRACIÓN //
 pub fn open(path: &Path) -> Result<Connection, DataError> {
@@ -82,6 +82,13 @@ pub fn migrate(connection: &Connection) -> Result<(), DataError> {
         connection.execute_batch(include_str!("seed_foods_extra_v9.sql"))?;
     }
 
+    //MAYUSCULAS// MIGRACIÓN V10: COCINA MEXICANA, BÁSICOS Y MICRONUTRIENTES //
+    //MAYUSCULAS// LA CATEGORÍA MEXICANOS NO EXISTÍA: LA CREA EL PROPIO SEED //
+    if previous_version < 10 {
+        connection.execute_batch(include_str!("seed_foods_v10.sql"))?;
+        connection.execute_batch(include_str!("seed_nutrients_v10.sql"))?;
+    }
+
     connection.pragma_update(None, "user_version", SCHEMA_VERSION)?;
     Ok(())
 }
@@ -116,7 +123,18 @@ fn create_catalog(connection: &Connection) -> Result<(), DataError> {
 
         CREATE INDEX IF NOT EXISTS idx_foods_name ON foods(name);
         CREATE INDEX IF NOT EXISTS idx_foods_category ON foods(category);
-        CREATE INDEX IF NOT EXISTS idx_variants_food ON food_variants(food_id);",
+        CREATE INDEX IF NOT EXISTS idx_variants_food ON food_variants(food_id);
+
+        CREATE TABLE IF NOT EXISTS food_nutrients (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            food_id INTEGER NOT NULL,
+            nutrient TEXT NOT NULL,
+            amount REAL NOT NULL DEFAULT 0,
+            FOREIGN KEY(food_id) REFERENCES foods(id) ON DELETE CASCADE,
+            UNIQUE(food_id, nutrient)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_nutrients_food ON food_nutrients(food_id);",
     )?;
 
     //MAYUSCULAS// EL SEED ES IDEMPOTENTE: SOLO SE EJECUTA CON LA TABLA VACÍA //
@@ -617,5 +635,78 @@ mod tests {
             .query_row("SELECT COUNT(*) FROM foods", [], |row| row.get(0))
             .expect("conteo posterior");
         assert_eq!(before, after);
+    }
+
+    //MAYUSCULAS// LA V10 AGRUPA LA COCINA MEXICANA Y AÑADE MICRONUTRIENTES //
+    #[test]
+    fn la_migracion_v10_crea_la_categoria_mexicanos() {
+        let connection = open_in_memory().expect("conexión en memoria");
+
+        let moved: String = connection
+            .query_row(
+                "SELECT category FROM foods WHERE name = 'Mole poblano'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("mole");
+        assert_eq!(moved, "Mexicanos");
+
+        let nuevos: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM foods WHERE category = 'Mexicanos' AND name IN
+                    ('Cemita', 'Bocoles', 'Empanada de queso', 'Taco de canasta',
+                     'Huevos con salchicha', 'Chiles en nogada')",
+                [],
+                |row| row.get(0),
+            )
+            .expect("antojitos nuevos");
+        assert_eq!(nuevos, 6);
+
+        //MAYUSCULAS// LA GELATINA GENÉRICA SE RENOMBRA PARA DISTINGUIRLA DE LA LIGHT //
+        let gelatina: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM foods WHERE name IN ('Gelatina con azúcar', 'Gelatina sin azúcar')",
+                [],
+                |row| row.get(0),
+            )
+            .expect("gelatinas");
+        assert_eq!(gelatina, 2);
+
+        //MAYUSCULAS// LOS MICRONUTRIENTES SE ENLAZAN POR NOMBRE, NO POR ID FIJO //
+        let hierro: f64 = connection
+            .query_row(
+                "SELECT n.amount FROM food_nutrients n
+                 JOIN foods f ON f.id = n.food_id
+                 WHERE f.name = 'Espinaca' AND n.nutrient = 'iron'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("hierro de la espinaca");
+        assert!((hierro - 2.71).abs() < 1e-9);
+    }
+
+    //MAYUSCULAS// REPETIR LA V10 NO DUPLICA ALIMENTOS NI MICRONUTRIENTES //
+    #[test]
+    fn la_migracion_v10_es_idempotente() {
+        let connection = open_in_memory().expect("conexión en memoria");
+
+        let foods_before: i64 = connection
+            .query_row("SELECT COUNT(*) FROM foods", [], |row| row.get(0))
+            .expect("conteo de alimentos");
+        let nutrients_before: i64 = connection
+            .query_row("SELECT COUNT(*) FROM food_nutrients", [], |row| row.get(0))
+            .expect("conteo de nutrientes");
+
+        migrate(&connection).expect("segunda migración");
+
+        let foods_after: i64 = connection
+            .query_row("SELECT COUNT(*) FROM foods", [], |row| row.get(0))
+            .expect("conteo de alimentos");
+        let nutrients_after: i64 = connection
+            .query_row("SELECT COUNT(*) FROM food_nutrients", [], |row| row.get(0))
+            .expect("conteo de nutrientes");
+
+        assert_eq!(foods_before, foods_after);
+        assert_eq!(nutrients_before, nutrients_after);
     }
 }

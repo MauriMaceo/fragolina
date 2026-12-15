@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use slint::ComponentHandle;
+use slint::Model;
 use slint::SharedString;
 use slint::platform::software_renderer::{
     MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType,
@@ -117,10 +118,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ui.set_splash_visible(false);
             ui.set_splash_hidden(true);
             ui.invoke_open_food_search(0);
+
+            //MAYUSCULAS// PREVIEW_PICK=TEXTO ABRE LA FICHA DE UN ALIMENTO CONCRETO //
+            if let Ok(text) = std::env::var("PREVIEW_PICK") {
+                ui.invoke_search_foods(SharedString::from(text.as_str()), 0);
+                let results = ui.get_search_results();
+                if let Some(row) = results.row_data(0) {
+                    ui.invoke_select_food(row.id);
+                }
+            }
         }
         "form" => {
             ui.set_splash_visible(false);
             ui.set_splash_hidden(true);
+            //MAYUSCULAS// BORRADOR DE EJEMPLO PARA VER EL DIÁLOGO DE PORCIÓN //
+            ui.set_food_form_draft(fragolina::FoodDraft {
+                name: SharedString::from("Avena con leche"),
+                grams: 60.0,
+                calories: 220.0,
+                protein: 8.0,
+                carbs: 34.0,
+                fat: 5.0,
+                sodium: 90.0,
+                fiber: 4.0,
+            });
             ui.set_food_form_open(true);
         }
         "delete" => {

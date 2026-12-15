@@ -28,6 +28,9 @@ export component FoodSearchDialog inherits Rectangle {
     in property <FoodPreview> preview;
     in-out property <string> amount-error: "";
 
+    //MAYUSCULAS// MICRONUTRIENTES DEL ALIMENTO ELEGIDO, POR CADA 100 G //
+    in property <string> nutrients: "";
+
     //MAYUSCULAS// TEXTO DEL BUSCADOR; SE ENVÍA A RUST EN CADA TECLA //
     in-out property <string> search-text: "";
 
@@ -38,7 +41,6 @@ export component FoodSearchDialog inherits Rectangle {
     callback amount-ok(string) -> bool;
     callback preview-food(int, string, float);
     callback catalog-delete-requested(int);
-    callback new-custom-food();
 
     //MAYUSCULAS// MULTIPLICADOR DE LA VARIANTE ELEGIDA, O UNO SI NO HAY TAMAÑOS //
     property <float> portion-multiplier:
@@ -295,7 +297,7 @@ export component FoodSearchDialog inherits Rectangle {
 
                     //MAYUSCULAS// ESTADO VACÍO CON LA MISMA SALIDA HACIA EL ALTA MANUAL //
                     if root.results.length == 0 : Text {
-                        text: "No se encontraron alimentos. Prueba con otra palabra o crea uno personalizado.";
+                        text: "No se encontraron alimentos. Prueba con otra palabra.";
                         font-size: 13px;
                         color: Palette.text-secondary;
                         horizontal-alignment: center;
@@ -423,6 +425,14 @@ export component FoodSearchDialog inherits Rectangle {
                         wrap: word-wrap;
                     }
 
+                    //MAYUSCULAS// MICRONUTRIENTES DEL ALIMENTO, SOLO SI EL CATÁLOGO LOS TIENE //
+                    if root.nutrients != "" : Text {
+                        text: root.nutrients;
+                        font-size: 11px;
+                        color: Palette.text-secondary;
+                        wrap: word-wrap;
+                    }
+
                     //MAYUSCULAS// CONFIRMA LA PORCIÓN Y CIERRA EL DIÁLOGO DESDE RUST //
                     PrimaryButton {
                         text: "Añadir";
@@ -441,31 +451,6 @@ export component FoodSearchDialog inherits Rectangle {
                                 );
                             }
                         }
-                    }
-                }
-            }
-
-            //MAYUSCULAS// SALIDA SIEMPRE VISIBLE HACIA EL FORMULARIO MANUAL //
-            Rectangle {
-                min-height: 40px;
-                max-height: 40px;
-                border-radius: 10px;
-                background: Palette.bg-card;
-                border-width: 1px;
-                border-color: Palette.accent-soft;
-
-                Text {
-                    text: "+ Crear alimento personalizado";
-                    font-size: 13px;
-                    font-weight: 600;
-                    color: Palette.accent;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-
-                TouchArea {
-                    clicked => {
-                        root.new-custom-food();
                     }
                 }
             }

@@ -287,7 +287,7 @@ Y además:
 
 ## 9. Próximos pasos inmediatos
 
-1. Recompilar y publicar el APK `v0.3.0`.
-2. Añadir chiles rellenos y tinga de pollo con receta desglosada.
-3. Arrancar M3B: diccionario de traducción y primer lote de USDA verificado.
-4. Revisar la cobertura de micronutrientes de los ingredientes de receta.
+1. Añadir **chiles rellenos** y **tinga de pollo** con receta desglosada.
+2. Arrancar M3B: diccionario de traducción y primer lote de USDA verificado.
+3. Revisar la cobertura de micronutrientes de los ingredientes de receta.
+4. Preparar capturas reales para M4 y el primer release público.

@@ -19,12 +19,11 @@ export component MealCard inherits Rectangle {
     property <int> visible-foods: root.foods.length > 3 ? 3 : root.foods.length;
 
     border-radius: 16px;
-    background: Palette.bg-card;
+    background: Palette.bg-card-muted;
 
-    //MAYUSCULAS// SOMBRA MUY SUTIL PARA DESPEGAR LA CARD DEL FONDO CREMA //
-    drop-shadow-color: #00000008;
-    drop-shadow-blur: 4px;
-    drop-shadow-offset-y: 2px;
+    //MAYUSCULAS// CARD SECUNDARIA: BORDE SUAVE Y SIN SOMBRA, PARA NO COMPETIR CON EL RESUMEN //
+    border-width: 1px;
+    border-color: Palette.accent-soft;
 
     VerticalLayout {
         padding: 16px;

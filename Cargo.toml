@@ -1,6 +1,6 @@
 [package]
 name = "fragolina"
-version = "0.5.1"
+version = "0.5.2"
 edition = "2024"
 
 [lib]
@@ -20,8 +20,8 @@ i-slint-core = "1.18.1"
 [package.metadata.android]
 package-name = "com.mauri.fragolina"
 apk-name = "Fragolina"
-version-code = 7
-version-name = "0.5.1"
+version-code = 8
+version-name = "0.5.2"
 min-sdk-version = 26
 target-sdk-version = 35
 build-targets = ["aarch64-linux-android"]

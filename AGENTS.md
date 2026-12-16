@@ -27,8 +27,9 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 **Filosofía no negociable:**
 - 100% offline. Sin llamadas a red, sin cuentas, sin telemetría.
 - Sin anuncios. Cero SDKs de terceros.
-- Ligera. APK actual: 9.38 MB. Objetivo: no superar los 10 MB.
+- Ligera. APK actual: 9.39 MB. Objetivo: no superar los 10 MB.
 - Rust puro. UI, lógica y datos en un solo lenguaje.
+- **Alcance cerrado.** No se añaden recetas, alimentos ni funciones nuevas. Solo se corrigen fallos y se mantiene lo que ya existe.
 
 **Nombre:** "Fragolina" (diminutivo italiano de fresa). Es intencional: cálido, memorable, sin connotaciones de fitness genérico.
 
@@ -81,7 +82,7 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ✅ Buscador fluido con **debounce de 180 ms** (la consulta corre cuando el usuario deja de escribir) y **tope de 60 filas** con pie "Mostrando 60 de N"; abrir el diálogo pasó de ~437 ms a ~3 ms en el render de prueba y filtrar tarda <1 ms
 - ✅ Prueba de integración `tests/search_input.rs`: simula teclado real, filtra el catálogo, elige un alimento y confirma que queda guardado en la comida (120 tests en verde)
 - ✅ Chip "Recientes" en el buscador: los últimos alimentos registrados salen del historial de `meal_entries` y se filtran también por texto
-- ✅ Columna `foods.name_normalized` (migración v11) con índice: la búsqueda filtra en SQL sin renormalizar cada fila y prepara la deduplicación del catálogo importado
+- ✅ Columna `foods.name_normalized` (migración v11) con índice: la búsqueda filtra en SQL sin renormalizar cada fila
 - ✅ Migración v8 (`seed_foods_extra.sql`): añade 44 alimentos sin tocar los existentes, idempotente por el `UNIQUE(name)`
 - ✅ Migración v9 (`seed_foods_extra_v9.sql`): picadas, enchiladas por pieza, huevos en salsa roja/verde, Nutella, crema de cacahuate, Zucaritas, Cheerios, Corn Flakes, Choco Krispis y Special K con porciones por cucharada o taza
 - ✅ Migración v10 (`seed_foods_v10.sql`): categoría **Mexicanos** con 109 platillos por pieza (moles, barbacoa, cemitas y tortas, gorditas, empanadas, bocoles, huevos, tamales, tacos, tostadas, sincronizadas, chiles en nogada, caldos); papas en todas sus formas, hamburguesas con queso y de pollo, cuatro pizzas con rebanada chica/mediana/grande, bebidas alcohólicas y aguas tradicionales, gelatina con y sin azúcar
@@ -94,13 +95,9 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ✅ El usuario nunca teclea macros: se elimina "Crear alimento personalizado" (todo sale del catálogo) y "Editar" solo ajusta la porción en gramos, recalculando los macros desde la entrada guardada
 - ⚠️ Deuda técnica: `detached_names` se sobrescribe en cada reducción; reducir dos veces puede perder nombres históricos (fallback "Comida N"). No tocar por ahora.
 - ⏳ Pendiente: verificación visual en dispositivo del sizing de cards, persistencia y feedback
-- ⏳ Pendiente: parser determinista FTS5
 - ✅ Perfil de usuario (Capa 2) y metas personalizadas (Capa 3) con cálculo en vivo y guardado automático
 - ✅ Nombre opcional del usuario (migración v6, columna `user_profile.name`): campo en Settings y saludo "Hola, {nombre}" bajo la fecha solo si no está vacío
-- ⏳ Pendiente: importador **curado** de USDA (traducción revisada, deduplicación por `name_normalized`) para M3B; ver `DATA.md` §5
-- ⏳ Pendiente: más recetas mexicanas con ingredientes trazables (chiles rellenos, tinga, pollo enchilado)
-- ⏳ Pendiente: SLM (solo si es necesario, como feature opcional)
-- ⏳ Pendiente: capturas y primer release público del APK
+- 🚫 **Alcance cerrado:** no se añaden más recetas (el recetario se queda en picadillo, milanesa y pollo a la poblana), ni el importador curado de USDA, ni parser FTS5, ni SLM. Tampoco se añaden funciones nuevas. Solo correcciones y mantenimiento.
 - 📌 APK 0.3.1: 9.39 MB (9.385.364 bytes) y `apksigner verify` devuelve `Verifies`. El buscador suma ~8 KB por el debounce, el tope de filas y el pie de resultados; sigue por debajo del umbral de 9.5 MB. Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
 
 **Antes de decir "funciona", verificar que existe `target/release/apk/fragolina.apk` y que `apksigner verify` devuelve `Verifies`.**
@@ -215,12 +212,14 @@ componentes y gotchas de Slint. Este documento es la fuente de verdad.
 La hoja de ruta completa, con criterios de cierre, decisiones y bitácora, vive en
 [`LEVELUP.md`](LEVELUP.md). No se duplica aquí.
 
-- **Último hito cerrado:** M2 — Datos y confianza (`v0.2.0`).
-- **Hito en curso:** M3 — Catálogo masivo con recetas trazables.
-  - 3A Recetas calculadas: cerrado (picadillo, milanesa, pollo a la poblana).
-  - 3B Importador curado: abierto; objetivo de **500 alimentos verificados**.
-- **Siguiente paso acordado:** más recetas mexicanas desglosadas y, después, el
-  diccionario de traducción de USDA.
+- **Último hito cerrado:** M3 — Catálogo y recetas trazables (solo 3A).
+- **Hito en curso:** ninguno. **El alcance está cerrado.**
+- **Descartado de forma explícita:** importador curado de USDA (3B), búsqueda
+  con alias/FTS5 (M4), cobertura forzada de micronutrientes (M5) y SLM (M7).
+- **Recetario:** se queda en picadillo, milanesa de res y pollo a la poblana.
+  No se añaden recetas nuevas.
+- **Próximos pasos:** solo verificar en dispositivo y corregir fallos
+  reportados. Ninguna función nueva.
 
 La app está enfocada al mercado mexicano. La base actual combina BEDCA, USDA y
 recetas propias; la metodología y las licencias están en [`DATA.md`](DATA.md).

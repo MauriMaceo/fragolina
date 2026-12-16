@@ -232,16 +232,18 @@ dentro de `ScrollView`.
 ## 9. Datos y recetas (obligatorio antes de tocar el catálogo)
 
 La procedencia completa y la metodología viven en [`DATA.md`](DATA.md). Estas
-son las reglas de código que no se pueden saltar:
+son las reglas de código que no se pueden saltar. **El catálogo y el recetario
+están cerrados:** se aplican al mantener lo existente, no para ampliarlo.
 
 ### 9.1 Ningún macro se teclea en la interfaz
 El usuario solo ajusta la porción. Todo valor nutricional sale de `foods` o de
 una receta calculada en `src/data/recipes.rs`.
 
 ### 9.2 Los ingredientes vienen de USDA o BEDCA
-Antes de escribir una receta, el ingrediente debe existir en el catálogo con
-`source = 'USDA'` o `source = 'BEDCA'`. Si falta, se añade primero en una
-semilla SQL nueva con su FDC ID documentado en `DATA.md`.
+Todo ingrediente de una receta debe existir en el catálogo con
+`source = 'USDA'` o `source = 'BEDCA'`. Si alguna vez se corrige una receta y
+falta un ingrediente, se añade en una semilla SQL nueva con su FDC ID
+documentado en `DATA.md`. No se añaden recetas nuevas.
 
 ### 9.3 Una receta es ingredientes + gramos
 ```rust

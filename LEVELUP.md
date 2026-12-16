@@ -1,9 +1,9 @@
 # LEVELUP.md — Hoja de ruta e hitos de Fragolina
 
-Este documento ordena el crecimiento del proyecto. No describe cómo se programa
-(eso está en [`SKILLS.md`](SKILLS.md)) ni cómo se ve (eso está en
-[`UX-UI.md`](UX-UI.md)): describe **qué se construye, en qué orden y cuándo se
-considera terminado**.
+Este documento ordena el trabajo del proyecto: qué existe, cómo se cerró cada
+hito y qué reglas rigen las versiones. **El alcance está cerrado:** no hay hitos
+de crecimiento pendientes. No describe cómo se programa (eso está en
+[`SKILLS.md`](SKILLS.md)) ni cómo se ve (eso está en [`UX-UI.md`](UX-UI.md)).
 
 La procedencia de los datos y la metodología de las recetas viven en
 [`DATA.md`](DATA.md). El contexto operativo para agentes vive en
@@ -17,13 +17,16 @@ La procedencia de los datos y la metodología de las recetas viven en
 2. **Nada se cierra sin verificación.** Un hito termina cuando pasa el checklist
    de la sección 5 y `AGENTS.md` §3 refleja el nuevo estado.
 3. **Los hitos no se renumeran ni se borran.** Si algo se descarta, se marca
-   como `Descartado` con el motivo. Los sub-hitos (3A, 3B) sí pueden añadirse.
+   como `Descartado` con el motivo. El alcance cerrado no admite hitos nuevos.
 4. **El APK nunca se versiona.** Vive en `target/release/apk/fragolina.apk`; los
    releases de GitHub adjuntan el binario, no el repositorio.
 5. **La filosofía no se negocia:** sin red, sin cuentas, sin telemetría, sin
    SDKs de terceros. Cualquier hito que la rompa se rechaza.
 6. **La confianza manda sobre el conteo.** Es preferible un catálogo de 500
    alimentos verificados que 2 000 nombres sin traducir ni revisar.
+7. **El alcance está cerrado.** Fragolina ya hace lo que tiene que hacer. No se
+   añaden recetas, funciones ni hitos de crecimiento: solo se corrigen fallos y
+   se mantiene lo que existe. Si algo no está pedido, no se construye.
 
 ---
 
@@ -39,8 +42,8 @@ La procedencia de los datos y la metodología de las recetas viven en
 | Fuentes | USDA 179 · BEDCA 151 · recetas 3 · estimaciones 196 |
 | Tests | 120 en verde (incluye tecleo real en el buscador) |
 | APK | 9,39 MB · `apksigner verify` → `Verifies` |
-| Último hito cerrado | **M2 — Datos y confianza** |
-| Hito en curso | **M3 — Catálogo masivo con recetas trazables** |
+| Último hito cerrado | **M3 — Catálogo y recetas trazables** (solo 3A) |
+| Hito en curso | **Ninguno: el alcance está cerrado** |
 
 ---
 
@@ -88,100 +91,74 @@ declarada dentro de la app.
 
 ---
 
-### M3 · Catálogo masivo con recetas trazables — ⏳ En curso
+### M3 · Catálogo y recetas trazables — ✅ Cerrado (solo 3A)
 
 **Objetivo:** crecer en alimentos y platillos sin sacrificar la trazabilidad.
+El crecimiento se detuvo aquí: no hay más lotes planificados.
 
 #### 3A · Recetas calculadas — ✅ Cerrado
 
 - Motor de recetas en `src/data/recipes.rs`: ingredientes + gramos → macros,
   sodio, fibra y micronutrientes.
-- Primer recetario: **picadillo**, **milanesa de res** y **pollo a la poblana**.
+- Recetario publicado: **picadillo**, **milanesa de res** y **pollo a la poblana**.
 - Regla de cobertura: un micronutriente solo se publica si **todos** los
   ingredientes lo tienen; si falta uno, se omite.
 - Ingredientes nuevos con FDC ID documentado en [`DATA.md`](DATA.md).
 - Pantalla de fuentes separa **recetas calculadas** de **platillos estimados**.
 
-**Criterio de cierre:** cada platillo nuevo se puede reconstruir a partir de sus
-ingredientes y las tablas USDA/BEDCA.
+**Criterio de cierre:** cada platillo del recetario se puede reconstruir a partir
+de sus ingredientes y las tablas USDA/BEDCA.
 
-#### 3B · Importador curado — ⏳ Abierto
+#### 3B · Importador curado — ❌ Descartado
 
-- Descargar USDA FoodData Central solo en el equipo de desarrollo.
-- Filtrar categorías genéricas y descartar alimentos branded.
-- Diccionario de traducción revisado; **nada se importa sin nombre verificado**.
-- Deduplicar por `name_normalized` contra el catálogo actual.
-- Generar una semilla SQL versionada y tests de integridad.
+Se descarta. Ampliar el catálogo con un importador de USDA implicaba traducción
+revisada, deduplicación y mantenimiento continuo, y el autor no busca ese
+crecimiento. El catálogo se queda como está: 529 alimentos.
 
-**Criterio de cierre:** **500 alimentos nuevos verificados**, búsqueda < 100 ms
-en el dispositivo y APK < 9,8 MB.
-
-#### Recetario prioritario
+#### Recetario publicado
 
 | Platillo | Estado |
 |---|---|
 | Picadillo | ✅ |
 | Milanesa de res | ✅ |
 | Pollo a la poblana | ✅ |
-| Chiles rellenos | ⏳ |
-| Tinga de pollo | ⏳ |
-| Pollo enchilado | ⏳ |
-| Albóndigas en chipotle | ⏳ |
 
-Cada uno se añade con receta desglosada, no con macros estimados.
+**No se añadirán más recetas.** Las tres existentes se conservan y se mantienen,
+pero el recetario está cerrado.
 
 ---
 
-### M4 · Búsqueda inteligente — ⏳ Pendiente
+### M4 · Búsqueda inteligente — ❌ Descartado
 
-**Objetivo:** que buscar se sienta como recordar, no como escribir.
-
-- Alias mexicanos: jitomate/tomate, elote/maíz, palta/aguacate, plátano macho.
-- Plurales y diminutivos: "gorditas" encuentra "Gordita".
-- Parser determinista sobre FTS5, sin modelos ni red.
-- Chip "Frecuentes" además de "Recientes".
-
-**Criterio de cierre:** cinco búsquedas coloquiales encuentran su alimento en el
-primer resultado.
+**Motivo:** la búsqueda actual (sin acentos, por prefijo, con "Recientes") cubre
+el uso real. Alias mexicanos, FTS5 y "Frecuentes" son funciones nuevas que nadie
+pidió; quedan fuera de alcance.
 
 ---
 
-### M5 · Micronutrientes completos — ⏳ Pendiente
+### M5 · Micronutrientes completos — ❌ Descartado
 
-**Objetivo:** que las vitaminas y minerales sean la norma, no la excepción.
-
-- Cobertura ≥ 80 % del catálogo con al menos cuatro nutrientes.
-- Porcentaje del valor diario de referencia junto a cada cifra.
-- Detalle de nutrientes en la pantalla de comida, plegado por defecto.
-
-**Criterio de cierre:** abrir diez alimentos al azar y que nueve muestren
-micronutrientes.
+**Motivo:** los micronutrientes ya se muestran donde hay dato. Perseguir una
+cobertura del 80 % obligaría a ampliar el catálogo, y el catálogo está cerrado.
 
 ---
 
-### M6 · Primer release público — ⏳ Pendiente
+### M6 · Releases públicas — ✅ Cubierto
 
-**Objetivo:** publicar Fragolina como algo instalable y presentable.
+La app se publica como serie `0.x` en GitHub Releases, con el APK firmado
+adjunto y notas en español. No hay un `1.0.0` planificado ni una campaña de
+capturas pendiente: si se publica una versión nueva, es porque corrigió algo.
 
-- Capturas reales de las seis pantallas principales.
-- `version-name` `1.0.0` y `version-code` incrementado.
-- Tag `v1.0.0`, GitHub Release con el APK adjunto y notas de versión.
-- README con instrucciones de instalación y política de privacidad.
-
-**Criterio de cierre:** un desconocido descarga el APK desde GitHub, lo instala
-y registra su primer día sin ayuda.
+**Criterio de cierre:** cualquiera descarga el APK desde GitHub, lo instala y
+registra su primer día sin ayuda.
 
 ---
 
-### M7 · SLM opcional — ⏳ Pendiente
+### M7 · SLM opcional — ❌ Descartado
 
-**Objetivo:** estimar macros de un platillo escrito a mano, siempre offline.
-
-- Solo si M3–M6 están cerrados y el APK sigue por debajo del umbral.
-- Modelo empaquetado, sin descargas, con opción de desactivarlo.
-
-**Criterio de cierre:** el modelo cabe en el presupuesto de tamaño y no degrada
-el arranque.
+**Motivo:** estimar macros con un modelo empaquetado añade peso, complejidad y
+una superficie de error que el autor no busca. El usuario nunca teclea macros:
+elige del catálogo. No se implementará.
 
 ---
 
@@ -191,10 +168,11 @@ el arranque.
 |---|---|---|
 | 2026-12-14 | Cerrar M2 y publicar `v0.2.0` | Pantalla de fuentes + etiqueta de origen listas y verificadas |
 | 2026-12-14 | Importador **curado**, no volcado masivo | Traducir 7 793 nombres de USDA sin revisión habría roto la confianza |
-| 2026-12-14 | Bajar el objetivo de M3B de 2 000 a 500 alimentos | 500 nombres verificados valen más que 2 000 arbitrarios |
+| 2026-12-14 | Bajar el objetivo de M3B de 2 000 a 500 alimentos | 500 nombres verificados valen más que 2 000 arbitrarios (M3B se descartó después) |
 | 2026-12-15 | Platillos mexicanos con **receta desglosada** | Permite recalcular macros y micronutrientes desde USDA/BEDCA |
 | 2026-12-15 | Buscador con debounce de 180 ms y tope de 60 filas | Reconstruir 529 filas por tecla bloqueaba el teclado; ahora abrir tarda ~3 ms |
 | 2026-12-15 | Nutrientes de receta solo con cobertura completa | Evitar subestimaciones silenciosas por ingredientes sin dato |
+| 2026-12-15 | **Cerrar el alcance**: no se añaden recetas ni funciones | El autor no busca ampliar la app; cada función nueva es peso y mantenimiento que nadie pidió |
 
 ### Descartados
 
@@ -205,6 +183,11 @@ el arranque.
 | Analítica o crash reporting | Prohibido por la filosofía del proyecto |
 | Importar USDA en inglés sin traducir | Inaceptable para una app enfocada a México |
 | Traducción automática sin revisión | Un nombre mal traducido es peor que no tener el alimento |
+| Ampliar el recetario (chiles rellenos, tinga, albóndigas) | El recetario se queda en tres platillos; no se añaden más recetas |
+| Importador curado de USDA (M3B) | Exige traducción y mantenimiento continuo; el catálogo se queda en 529 alimentos |
+| Alias mexicanos, FTS5 y chip "Frecuentes" (M4) | La búsqueda actual cubre el uso real; no se añaden funciones nuevas |
+| Cobertura forzada del 80 % de micronutrientes (M5) | Obligaría a ampliar el catálogo, que está cerrado |
+| SLM empaquetado (M7) | Peso y complejidad que el autor no busca; el usuario elige del catálogo |
 
 ---
 
@@ -266,10 +249,9 @@ Y además:
 
 ## 7. Versiones y tags
 
-- Mientras no exista release público: `0.x.y`; la `x` sube con cada hito visible
-  y la `y` con correcciones.
-- A partir de M6: `1.0.0` y después semver estricto.
-- Cada tag es anotado (`git tag -a v0.3.0 -m "..."`) y lleva su release en GitHub
+- La serie se queda en `0.x.y`: la `x` sube con cada cambio visible y la `y` con
+  correcciones. **No hay un `1.0.0` planificado.**
+- Cada tag es anotado (`git tag -a v0.3.1 -m "..."`) y lleva su release en GitHub
   con el APK adjunto y notas en español.
 - `version-code` en `Cargo.toml` se incrementa siempre que se publique un APK;
   Android no reinstala un código repetido.
@@ -289,9 +271,11 @@ Y además:
 
 ## 9. Próximos pasos inmediatos
 
-1. Añadir **chiles rellenos** y **tinga de pollo** con receta desglosada.
-2. Arrancar M3B: diccionario de traducción y primer lote de USDA verificado.
-3. Revisar la cobertura de micronutrientes de los ingredientes de receta.
-4. Confirmar en dispositivo que el teclado del buscador escribe sin tirones y que
-   el pie "Mostrando 60 de N" aparece al desplazarse.
-5. Preparar capturas reales para M4 y el primer release público.
+No hay trabajo de crecimiento planificado. Solo queda verificar y corregir:
+
+1. Confirmar en dispositivo que el teclado del buscador escribe sin tirones y que
+   el pie "Mostrando 60 de N" aparece cuando hay más coincidencias.
+2. Verificación visual en dispositivo del sizing de las cards, la persistencia y
+   el feedback.
+3. Corregir únicamente lo que se reporte como fallo. **No se añaden recetas,
+   alimentos ni funciones.**

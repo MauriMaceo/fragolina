@@ -60,7 +60,7 @@ Al finalizar, reportar:
 
     Estado actualizado del roadmap (sección 8 de AGENTS.md).
 
-    Siguiente paso sugerido.
+    Correcciones o verificaciones pendientes, si las hay. No proponer recetas ni funciones nuevas: el alcance está cerrado.
 
 Comandos útiles de OpenCode
 

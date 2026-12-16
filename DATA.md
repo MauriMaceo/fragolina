@@ -1,7 +1,9 @@
 # DATA.md — Procedencia y calidad de los datos
 
 Este documento explica **de dónde sale cada número** que muestra Fragolina y
-cómo se añaden alimentos nuevos sin romper la confianza del usuario.
+qué reglas se siguieron para añadir alimentos sin romper la confianza del
+usuario. El catálogo y el recetario están cerrados: esto documenta lo que existe,
+no un plan de crecimiento.
 
 Regla de oro: **ningún macro se inventa y ningún valor se teclea a mano en la
 interfaz.** Todo alimento pertenece al catálogo, declara una fuente y se puede
@@ -37,12 +39,13 @@ el conteo real de alimentos por fuente.
 1. **Ingredientes genéricos con tabla publicada.** Proteínas, cereales, verduras,
    frutas, lácteos y legumbres deben venir de USDA o BEDCA. Un test exige que al
    menos el 80 % los tenga.
-2. **Los platillos no se inventan.** Un platillo nuevo se añade de una de dos
+2. **Los platillos no se inventan.** Los que existen se añadieron de una de dos
    formas:
    - **Receta calculada:** se declaran ingredientes y gramos; los macros se suman
-     de las tablas. Es la vía preferida.
+     de las tablas. Es la vía que se usó para el recetario.
    - **Estimación:** solo cuando no existe una receta estándar defendible. Se
      marca como `manual` y la app lo dice.
+   No se añadirán platillos nuevos: el recetario se queda en tres recetas.
 3. **Micronutrientes sin falsa precisión.** Un nutriente de una receta solo se
    publica si **todos** sus ingredientes tienen dato para ese nutriente. Si falta
    uno, se omite en lugar de publicar una subestimación.
@@ -96,21 +99,25 @@ evaporada, solo el peso de la porción.
 | **Milanesa de res** | 4 | 188 g | Carne para milanesa, pan molido, huevo, harina, aceite, sal |
 | **Pollo a la poblana** | 4 | 300 g | Muslo de pollo, crema mexicana, elote, chile poblano, cebolla, jitomate, ajo, aceite, sal |
 
-### Cómo añadir una receta
+### Reglas del recetario (cerrado)
 
-1. Comprobar que **todos** los ingredientes existen en el catálogo con fuente
-   USDA o BEDCA. Si falta alguno, añadirlo primero con su FDC ID.
-2. Escribir la receta en `src/data/recipes.rs` con proporciones de cocina
-   estándar (no “a ojo”: gramos concretos).
-3. Ejecutar `cargo test`. Los tests verifican que:
+El recetario **no crece**. Las tres recetas publicadas se conservan y se
+mantienen, pero no se añaden platillos nuevos. Estas son las reglas con las que
+se construyeron y que cualquier corrección debe respetar:
+
+1. **Todos** los ingredientes existen en el catálogo con fuente USDA o BEDCA.
+2. La receta vive en `src/data/recipes.rs` con proporciones de cocina estándar
+   (no “a ojo”: gramos concretos).
+3. `cargo test` verifica que:
    - todos los ingredientes existen y no son otra receta;
    - la porción y la fuente son correctas;
    - los macros caen en un rango de cocina creíble;
    - los nutrientes publicados tienen cobertura completa;
    - migrar dos veces no duplica ni altera nada.
-4. Revisar la ficha en el render headless:
+4. Cualquier cambio visual se revisa con el render headless:
    `PREVIEW_PICK="Nombre del platillo" cargo run --example preview -- search ...`.
-5. Actualizar la tabla de este documento y la sección 3 de `AGENTS.md`.
+5. Si se corrige una receta, se actualiza la tabla de este documento y la
+   sección 3 de `AGENTS.md`.
 
 ---
 
@@ -134,23 +141,26 @@ zinc de cada ingrediente, según la misma ficha de USDA. Se almacenan en
 
 ---
 
-## 5. Importador curado (M3B)
+## 5. Importador curado (M3B) — descartado
 
-La vía elegida para crecer el catálogo es un **importador curado**, no un volcado
-masivo sin revisar:
+Se evaluó un **importador curado** de USDA para crecer el catálogo. **No se
+implementará**: exigía descargar el volcado en el equipo de desarrollo, filtrar
+categorías, traducir nombres con un diccionario revisado y deduplicar de forma
+continua. El autor no busca ese crecimiento; el catálogo se queda en 529
+alimentos.
+
+Se deja constancia técnica de lo que implicaba, sin que sea trabajo pendiente:
 
 1. El volcado de USDA se descarga **solo en el equipo de desarrollo**; el APK no
    descarga nada.
-2. Un script de `tools/` filtra categorías genéricas y descarta alimentos
-   branded.
-3. Los nombres se traducen con un diccionario revisado. **No se importa un
-   alimento cuyo nombre no esté traducido y verificado.**
-4. Se deduplica contra el catálogo con `name_normalized`.
-5. El resultado se convierte en una semilla SQL versionada y un test comprueba
-   que cada fila tenga fuente, macros completos y nombre único.
+2. Un script filtraría categorías genéricas y descartaría alimentos branded.
+3. Los nombres se traducirían con un diccionario revisado. **Nada se importaría
+   sin nombre verificado.**
+4. Se deduplicaría contra el catálogo con `name_normalized`.
+5. El resultado sería una semilla SQL versionada con tests de integridad.
 
-Criterio de aceptación: **500 alimentos nuevos verificados**, no 2 000 nombres
-arbitrarios. La confianza vale más que el conteo.
+La confianza vale más que el conteo: el listón era **500 alimentos verificados**,
+no 2 000 nombres arbitrarios.
 
 ---
 
@@ -177,5 +187,3 @@ Y en la app:
 - **BEDCA:** uso libre citando la fuente. Se cita dentro de la app.
 - **Recetas y estimaciones:** elaboración propia del proyecto; no reproducen
   texto de terceros.
-- **Open Food Facts (futuro):** solo se evaluará si se acepta la licencia ODbL y
-  se añade la atribución visible correspondiente.

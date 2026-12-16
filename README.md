@@ -24,13 +24,15 @@ terceros.
 
 ## Filosofía
 
-Estas cuatro reglas no se negocian:
+Estas cinco reglas no se negocian:
 
 1. **100 % offline.** La app no abre un socket. No hay cuentas, ni sincronización,
    ni telemetría.
 2. **Cero anuncios.** Ningún SDK publicitario, de analytics o de crash reporting.
 3. **Ligera.** El APK ronda los 9,4 MB y el objetivo es no pasar de 10 MB.
 4. **Rust puro.** Interfaz, lógica y datos en un solo lenguaje.
+5. **Alcance cerrado.** Fragolina ya hace lo que tiene que hacer. No se añaden
+   recetas ni funciones nuevas: solo se corrigen fallos y se mantiene lo que hay.
 
 ## Documentación
 
@@ -66,9 +68,8 @@ Estas cuatro reglas no se negocian:
 | Macros fijados por el catálogo: el usuario solo ajusta la porción | ✅ |
 | Calendario de días pasados y resumen de solo lectura | ✅ |
 | Persistencia inmediata en SQLite | ✅ |
-| Importador curado de USDA | ⏳ |
-| Parser determinista FTS5 | ⏳ |
-| Capturas y primer release público | ⏳ |
+| APK firmado descargable desde GitHub Releases (serie `0.x`) | ✅ |
+| Verificación visual en dispositivo (cards, persistencia, feedback) | ⏳ |
 
 ## Stack
 
@@ -212,10 +213,11 @@ La hoja de ruta completa vive en [`LEVELUP.md`](LEVELUP.md). Resumen:
 1. ✅ Fundaciones (app, SQLite, feedback, metas)
 2. ✅ Catálogo y búsqueda (529 alimentos, recientes, porciones)
 3. ✅ Datos y confianza (pantalla de fuentes y micronutrientes)
-4. ⏳ Catálogo masivo con recetas trazables (importador curado)
-5. ⏳ Búsqueda inteligente (alias mexicanos y FTS5)
-6. ⏳ Micronutrientes completos
-7. ⏳ Primer release público del APK
+4. ✅ Catálogo y recetas trazables (tres recetas calculadas)
+
+**El alcance está cerrado.** No hay hitos de crecimiento pendientes: no se
+añadirán más recetas, más alimentos ni funciones nuevas. El proyecto se mantiene
+con correcciones y mantenimiento de lo que ya existe.
 
 ## Licencia
 

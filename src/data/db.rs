@@ -6,9 +6,10 @@ use rusqlite::{Connection, params};
 
 use super::DataError;
 use super::catalog;
+use super::recipes;
 
 //MAYUSCULAS// VERSIÓN ACTUAL DEL ESQUEMA GUARDADA EN PRAGMA USER_VERSION //
-const SCHEMA_VERSION: i64 = 11;
+const SCHEMA_VERSION: i64 = 12;
 
 //MAYUSCULAS// ABRE LA BASE DE DATOS EN DISCO Y APLICA LA MIGRACIÓN //
 pub fn open(path: &Path) -> Result<Connection, DataError> {
@@ -89,6 +90,12 @@ pub fn migrate(connection: &Connection) -> Result<(), DataError> {
     if previous_version < 10 {
         connection.execute_batch(include_str!("seed_foods_v10.sql"))?;
         connection.execute_batch(include_str!("seed_nutrients_v10.sql"))?;
+    }
+
+    //MAYUSCULAS// MIGRACIÓN V12: INGREDIENTES FALTANTES Y RECETAS CALCULADAS //
+    if previous_version < 12 {
+        connection.execute_batch(include_str!("seed_ingredients_v12.sql"))?;
+        recipes::install(connection)?;
     }
 
     //MAYUSCULAS// MIGRACIÓN V11: NOMBRE NORMALIZADO PARA BUSCAR Y DEDUPLICAR //

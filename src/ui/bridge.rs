@@ -744,7 +744,15 @@ fn source_rows(connection: &Connection) -> Vec<SourceRow> {
             count: food_count_label(count_of("BEDCA")),
         },
         SourceRow {
-            name: SharedString::from("Recetas y cocina mexicana"),
+            name: SharedString::from("Recetas calculadas"),
+            license: SharedString::from("Cálculo propio sobre USDA y BEDCA"),
+            description: SharedString::from(
+                "Platillos definidos con ingredientes y gramos: picadillo, milanesa de res y pollo a la poblana. Los macros se suman de las tablas anteriores.",
+            ),
+            count: food_count_label(count_of("receta")),
+        },
+        SourceRow {
+            name: SharedString::from("Platillos estimados"),
             license: SharedString::from("Elaboración propia del proyecto"),
             description: SharedString::from(
                 "Estimaciones a partir de recetas caseras y porciones típicas: moles, gorditas, empanadas, tamales y antojitos.",
@@ -901,7 +909,8 @@ fn source_label(source: &str) -> &str {
     match source {
         "BEDCA" => "BEDCA",
         "USDA" => "USDA",
-        _ => "receta propia",
+        "receta" => "receta calculada",
+        _ => "estimación",
     }
 }
 

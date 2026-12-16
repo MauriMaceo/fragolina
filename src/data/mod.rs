@@ -3,6 +3,7 @@
 pub mod catalog;
 pub mod db;
 pub mod json;
+pub mod recipes;
 pub mod repositories;
 
 //MAYUSCULAS// ERROR PROPIO DE LA CAPA DE DATOS, SIN DEPENDENCIAS EXTRA //

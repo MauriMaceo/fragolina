@@ -33,7 +33,7 @@ para agentes vive en [`AGENTS.md`](AGENTS.md).
 
 | Dato | Valor |
 |---|---|
-| Versión de la app | `0.5.2` (`version-name` en `Cargo.toml`) |
+| Versión de la app | `0.5.3` (`version-name` en `Cargo.toml`) |
 | Versión del esquema | `13` (`PRAGMA user_version`) |
 | Catálogo | 527 alimentos activos |
 | Recetas | 0 (las tres calculadas se retiraron en la v0.4.0) |
@@ -256,6 +256,7 @@ Y además:
 | 2026-12-15 | `v0.5.0` | Configuración por secciones: comidas, perfil, estilo de vida, meta y privacidad |
 | 2026-12-15 | `v0.5.1` | Las cards de comida igualan el ancho del resumen y se distinguen como secundarias |
 | 2026-12-15 | `v0.5.2` | Resumen y comidas comparten X, ancho y sombra; el scroll libera su margen |
+| 2026-12-15 | `v0.5.3` | El resumen usa todo el ancho y se separa más de las comidas |
 
 ---
 

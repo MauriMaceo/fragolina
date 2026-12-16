@@ -92,14 +92,19 @@ Reglas de color:
 - Se dibuja **solo en el splash**, encima del logo y del título.
 - No intercepta toques: es puramente decorativo.
 
+### Resumen del día (MainScreen)
+- Card blanca `bg-card` con radio 16 px y sombra `#00000014` (blur 10, offset-y 3).
+- Ocupa todo el ancho hasta el margen derecho (16 px), porque no tiene scroll.
+- Deja **20 px** con lo siguiente: 8 px más que los 12 px entre comidas.
+
 ### Card de comida (MainScreen)
 - Dos tamaños SOLO: vacía (72 px) y con alimentos (140 px).
 - Vacía: nombre + "Sin alimentos" en cursiva + "Editar ›".
 - Con alimentos: nombre + máx. 3 alimentos + "+N más" si aplica.
 - **Secundaria**: fondo `bg-card-muted` (`#faf7fd`), radio 16 px y la misma
   sombra suave que el resumen; solo el tono la distingue.
-- Mismo ancho y misma X que la card del resumen: ambas empiezan a 16 px y
-  terminan antes del gutter de 24 + 8 px del scroll.
+- Misma X que el resumen (16 px), pero 32 px más angosta: deja libre el gutter
+  de 24 + 8 px del scroll a la derecha.
 - Alimentos con prefijo "- " y texto elidido; toda la card es tocable (navega al
   detalle).
 
@@ -129,9 +134,9 @@ Reglas de color:
 - El icono de calendario se dibuja con `Rectangle`s, sin emoji. El engranaje sí
   es un glifo.
 - No hay flechas prev/next ni tira semanal: el historial vive en CalendarScreen.
-- El resumen, el feedback y las cards de comida comparten la misma columna
-  (16 px de margen izquierdo y el gutter del scroll a la derecha). La cabecera
-  ocupa todo el ancho.
+- El resumen llega al margen derecho (16 px) porque no scrollea; el feedback y
+  las comidas dejan libre el gutter y comparten la X izquierda con el resumen.
+  La cabecera ocupa todo el ancho.
 
 ### Icono de launcher
 - SVG fuente `ui/assets/strawberry.svg` (el mismo arte del splash).

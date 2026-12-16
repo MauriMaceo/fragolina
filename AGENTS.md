@@ -56,7 +56,8 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ✅ Splash screen de 3 s con logo SVG de fresa **estilo sticker** con forma de culo (dos lóbulos redondeados y grieta central en Y), cuerpo `#f9464f`, contorno `#17151f` grueso, 10 semillas amarillas y 5 hojas verdes a 96px; vectorizado desde `logo/LOGO.jpeg`; título "Fragolina" en Press Start 2P 24px `#00ff88` con **glitch RGB animado** (canales cian y magenta desplazados por Timer, patrón casi siempre en 0), scanlines CRT y glow estático; subtítulo en monospace `#ffffff`; fondo negro
 - ✅ Ícono de launcher Android propio: `res/mipmap-*/ic_launcher.png` (48/72/96/144/192) + foreground adaptativo (108/162/216/324/432) y `res/mipmap-anydpi-v26/ic_launcher.xml` con fondo `#ede4f5`; declarado con `resources = "res"` e `icon = "@mipmap/ic_launcher"`
 - ✅ Pantalla principal: header con spacer izquierdo de 88px (equilibra calendario + ⚙️), fecha larga centrada ("Sábado 14 de noviembre de 2026"), saludo opcional; la fresa ya no aparece en el header; resumen del día y cards de comidas editables solo para hoy
-- ✅ Cards de comida con el mismo ancho y la misma X que la card de resumen, y con el mismo sombreado; se distinguen como secundarias por el fondo `#faf7fd`
+- ✅ Cards de comida con la misma X que la card de resumen y con el mismo sombreado; se distinguen como secundarias por el fondo `#faf7fd` y dejan libre el gutter del scroll, así que son 32px más angostas
+- ✅ La card de resumen no scrollea y ocupa todo el ancho hasta el margen derecho, con 20px de separación con lo siguiente (8px más que entre comidas)
 - ✅ Cards de comida con dos tamaños fijos (72px vacía / 140px con alimentos), máx. 3 alimentos + "+N más"
 - ✅ Barras de macros con `fill_ratio` (progreso hacia metas calculadas desde el perfil: Mifflin-St Jeor)
 - ✅ Pantalla de Configuración reorganizada en tarjetas por sección: **Comidas** (chips 1-7 y campos de nombre numerados), **Tu perfil**, **Estilo de vida**, **Tu meta diaria** y **Datos y privacidad**; las tarjetas comparten la X del botón Guardar y el botón queda fijo abajo
@@ -99,7 +100,7 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ✅ Perfil de usuario (Capa 2) y metas personalizadas (Capa 3) con cálculo en vivo y guardado automático
 - ✅ Nombre opcional del usuario (migración v6, columna `user_profile.name`): campo en Settings y saludo "Hola, {nombre}" bajo la fecha solo si no está vacío
 - 🚫 **Alcance cerrado:** no queda ninguna receta en el catálogo (las tres calculadas se retiraron en la v13). Tampoco se añaden el importador curado de USDA, ni parser FTS5, ni SLM, ni funciones nuevas. Solo correcciones y mantenimiento.
-- 📌 APK 0.5.2: 9.38 MB (9.381.268 bytes) y `apksigner verify` devuelve `Verifies`. El catálogo sigue en 527 alimentos y el APK no supera el umbral de 9.5 MB. Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
+- 📌 APK 0.5.3: 9.38 MB (9.381.268 bytes) y `apksigner verify` devuelve `Verifies`. El catálogo sigue en 527 alimentos y el APK no supera el umbral de 9.5 MB. Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
 
 **Antes de decir "funciona", verificar que existe `target/release/apk/fragolina.apk` y que `apksigner verify` devuelve `Verifies`.**
 

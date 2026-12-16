@@ -96,7 +96,10 @@ Reglas de color:
 - Dos tamaños SOLO: vacía (72 px) y con alimentos (140 px).
 - Vacía: nombre + "Sin alimentos" en cursiva + "Editar ›".
 - Con alimentos: nombre + máx. 3 alimentos + "+N más" si aplica.
-- Fondo `bg-card`, radio 16 px y sombra sutil `#00000008` (blur 4, offset-y 2).
+- **Secundaria**: fondo `bg-card-muted` (`#faf7fd`), radio 16 px, borde 1 px
+  `accent-soft` y sin sombra, para no competir con el resumen del día.
+- Mismo ancho que la card del resumen: la lista de comidas ocupa el scroll a
+  sangre y usa el gutter de 16 px como margen derecho.
 - Alimentos con prefijo "- " y texto elidido; toda la card es tocable (navega al
   detalle).
 
@@ -126,8 +129,8 @@ Reglas de color:
 - El icono de calendario se dibuja con `Rectangle`s, sin emoji. El engranaje sí
   es un glifo.
 - No hay flechas prev/next ni tira semanal: el historial vive en CalendarScreen.
-- Las cards de comida van a ancho completo y pegadas a la izquierda; el gutter de
-  la scrollbar no se toca.
+- Las cards de comida ocupan el ancho completo del scroll y su ancho coincide
+  con la card de resumen; la barra vive en el margen derecho de 16 px.
 
 ### Icono de launcher
 - SVG fuente `ui/assets/strawberry.svg` (el mismo arte del splash).
@@ -263,8 +266,9 @@ FoodSearchDialog)
 - Componente único `StyledScrollView` (`ui/components/styled_scrollbar.slint`)
   usado en TODOS los scrolls del proyecto.
 - Gutter configurable con la propiedad `gutter` (16 px por defecto; 24 px en
-  MainScreen, Settings y food_search_dialog) + 8 px de `padding-right` del
-  contenido = 32 px totales en esas tres pantallas.
+  Settings, food_search_dialog y CalendarScreen) + 8 px de `padding-right` del
+  contenido = 32 px totales en esas pantallas. En MainScreen el scroll va a
+  sangre: gutter de 16 px y `padding-left` de 16 px en el contenido.
 - No usar `ScrollView` con scrollbar nativa.
 
 ## Layout y gotchas de Slint (CRÍTICO)

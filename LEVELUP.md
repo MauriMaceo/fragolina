@@ -33,7 +33,7 @@ para agentes vive en [`AGENTS.md`](AGENTS.md).
 
 | Dato | Valor |
 |---|---|
-| Versión de la app | `0.5.0` (`version-name` en `Cargo.toml`) |
+| Versión de la app | `0.5.1` (`version-name` en `Cargo.toml`) |
 | Versión del esquema | `13` (`PRAGMA user_version`) |
 | Catálogo | 527 alimentos activos |
 | Recetas | 0 (las tres calculadas se retiraron en la v0.4.0) |
@@ -254,6 +254,7 @@ Y además:
 | 2026-12-15 | Esquema `v13` | Las recetas calculadas se desactivan y el motor desaparece |
 | 2026-12-15 | `v0.4.0` | Se retiran las recetas; el catálogo queda en 527 alimentos |
 | 2026-12-15 | `v0.5.0` | Configuración por secciones: comidas, perfil, estilo de vida, meta y privacidad |
+| 2026-12-15 | `v0.5.1` | Las cards de comida igualan el ancho del resumen y se distinguen como secundarias |
 
 ---
 

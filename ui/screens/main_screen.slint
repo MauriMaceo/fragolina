@@ -175,11 +175,10 @@ export component MainScreen inherits Rectangle {
             }
         }
 
-        //MAYUSCULAS// RESUMEN Y FEEDBACK CON EL MISMO MARGEN DERECHO QUE LAS CARDS DE COMIDA //
-        //MAYUSCULAS// 32PX = GUTTER DE 24PX + 8PX QUE SEPARA DEL SCROLL //
+        //MAYUSCULAS// EL RESUMEN NO SCROLLEA: OCUPA TODO EL ANCHO HASTA EL MARGEN DERECHO //
+        //MAYUSCULAS// 8PX EXTRA DEBAJO: LA SEPARACIÓN CON LO SIGUIENTE SUPERA LOS 12PX ENTRE COMIDAS //
         VerticalLayout {
-            padding-right: 32px;
-            spacing: 12px;
+            padding-bottom: 8px;
 
             //MAYUSCULAS// RESUMEN DEL DÍA: CALORÍAS Y MACROS; ES LA CARD PRINCIPAL //
             Rectangle {
@@ -220,15 +219,19 @@ export component MainScreen inherits Rectangle {
                     }
                 }
             }
+        }
 
-            //MAYUSCULAS// FEEDBACK DEL DÍA COMPLETO Y ADAPTATIVO, SIN TOPE DE ALTURA //
-            if (root.daily-feedback.length > 0) : FeedbackList {
+        //MAYUSCULAS// FEEDBACK ALINEADO CON LAS COMIDAS: CONSERVA EL GUTTER DEL SCROLL //
+        if (root.daily-feedback.length > 0) : VerticalLayout {
+            padding-right: 32px;
+
+            FeedbackList {
                 messages: root.daily-feedback;
                 compact: false;
             }
         }
 
-        //MAYUSCULAS// LISTA DESPLAZABLE CON EL MISMO ANCHO Y MARGEN QUE EL RESUMEN //
+        //MAYUSCULAS// LISTA DESPLAZABLE: DEJA LIBRE EL GUTTER PARA LA BARRA //
         StyledScrollView {
             vertical-stretch: 1;
             //MAYUSCULAS// GUTTER Y PADDING COMO EN CONFIGURACIÓN: 24PX + 8PX DEJAN LIBRE LA BARRA //

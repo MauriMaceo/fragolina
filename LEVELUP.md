@@ -33,7 +33,7 @@ para agentes vive en [`AGENTS.md`](AGENTS.md).
 
 | Dato | Valor |
 |---|---|
-| Versión de la app | `0.5.3` (`version-name` en `Cargo.toml`) |
+| Versión de la app | `0.5.4` (`version-name` en `Cargo.toml`) |
 | Versión del esquema | `13` (`PRAGMA user_version`) |
 | Catálogo | 527 alimentos activos |
 | Recetas | 0 (las tres calculadas se retiraron en la v0.4.0) |
@@ -257,6 +257,7 @@ Y además:
 | 2026-12-15 | `v0.5.1` | Las cards de comida igualan el ancho del resumen y se distinguen como secundarias |
 | 2026-12-15 | `v0.5.2` | Resumen y comidas comparten X, ancho y sombra; el scroll libera su margen |
 | 2026-12-15 | `v0.5.3` | El resumen usa todo el ancho y se separa más de las comidas |
+| 2026-12-16 | `v0.5.4` | El buscador muestra y filtra lo que el teclado compone (`preedit-text`) |
 
 ---
 
@@ -264,8 +265,10 @@ Y además:
 
 No hay trabajo de crecimiento planificado. Solo queda verificar y corregir:
 
-1. Confirmar en dispositivo que el teclado del buscador escribe sin tirones y que
-   el pie "Mostrando 60 de N" aparece cuando hay más coincidencias.
+1. Confirmar en dispositivo que el teclado del buscador muestra lo que se escribe
+   y filtra el catálogo mientras se compone la palabra (v0.5.4). Si un teclado
+   sigue sin mostrar el texto, el siguiente paso es vendorizar el backend
+   Android con el fix upstream `slint-ui/slint#14216` (no está en 1.19.1).
 2. Verificación visual en dispositivo del sizing de las cards, la persistencia y
    el feedback.
 3. Corregir únicamente lo que se reporte como fallo. **No se añaden recetas,

@@ -81,7 +81,8 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ✅ Renderizador headless `examples/preview.rs` (renderer software de Slint, sin emulador): captura `main`, `splash`, `meal`, `summary`, `calendar`, `settings`, `sources`, `search`, `form` y los modales; `PREVIEW_PICK=texto` abre la ficha de un alimento concreto
 - ✅ Catálogo de 527 alimentos activos con columna `source` (BEDCA 151 / USDA 179 / estimaciones 197) y búsqueda predictiva (sin acentos ni mayúsculas, prioriza los nombres que empiezan por el texto), 3 tipos de porción (`grams`/`unit`/`size`) y 159 variantes de tamaño; cada fila del buscador muestra su fuente ("BEDCA", "USDA" o "estimación")
 - ✅ Buscador fluido con **debounce de 180 ms** (la consulta corre cuando el usuario deja de escribir) y **tope de 60 filas** con pie "Mostrando 60 de N"; abrir el diálogo pasó de ~437 ms a ~3 ms en el render de prueba y filtrar tarda <1 ms
-- ✅ Prueba de integración `tests/search_input.rs`: simula teclado real, filtra el catálogo, elige un alimento y confirma que queda guardado en la comida (116 tests en verde)
+- ✅ Prueba de integración `tests/search_input.rs`: simula teclado real, filtra el catálogo, elige un alimento y confirma que queda guardado en la comida (117 tests en verde)
+- ✅ El buscador muestra y filtra lo que el teclado de Android compone: el texto efectivo es `search-field.text + search-field.preedit-text`, un `Timer` de vigilancia (250 ms) consulta si cambió y re-arma el foco si Android lo suelta; el reintento de foco solo actúa con el campo vacío. Prueba `tests/search_ime.rs` con backend de tiempo simulado: compone "pollo" sin `edited`, filtra a 14 resultados y al confirmar deja "pollo " en el campo
 - ✅ Chip "Recientes" en el buscador: los últimos alimentos registrados salen del historial de `meal_entries` y se filtran también por texto
 - ✅ Columna `foods.name_normalized` (migración v11) con índice: la búsqueda filtra en SQL sin renormalizar cada fila
 - ✅ Migración v8 (`seed_foods_extra.sql`): añade 44 alimentos sin tocar los existentes, idempotente por el `UNIQUE(name)`
@@ -100,7 +101,7 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ✅ Perfil de usuario (Capa 2) y metas personalizadas (Capa 3) con cálculo en vivo y guardado automático
 - ✅ Nombre opcional del usuario (migración v6, columna `user_profile.name`): campo en Settings y saludo "Hola, {nombre}" bajo la fecha solo si no está vacío
 - 🚫 **Alcance cerrado:** no queda ninguna receta en el catálogo (las tres calculadas se retiraron en la v13). Tampoco se añaden el importador curado de USDA, ni parser FTS5, ni SLM, ni funciones nuevas. Solo correcciones y mantenimiento.
-- 📌 APK 0.5.3: 9.38 MB (9.381.268 bytes) y `apksigner verify` devuelve `Verifies`. El catálogo sigue en 527 alimentos y el APK no supera el umbral de 9.5 MB. Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
+- 📌 APK 0.5.4: 9.39 MB (9.385.364 bytes) y `apksigner verify` devuelve `Verifies`. El catálogo sigue en 527 alimentos y el APK no supera el umbral de 9.5 MB. Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias. (`cargo-apk2` 1.5.0 emite el paquete `rust.fragolina` con `versionCode` derivado del semver y `minSdk 24`; `package-name`, `version-code` y `min-sdk-version` de `Cargo.toml` no se aplican.)
 
 **Antes de decir "funciona", verificar que existe `target/release/apk/fragolina.apk` y que `apksigner verify` devuelve `Verifies`.**
 

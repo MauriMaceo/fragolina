@@ -204,6 +204,12 @@ Reglas de color:
 - Cada alimento ocupa 56 px fijos; no usa `ListView`.
 - La consulta se lanza **180 ms después de la última tecla** (debounce). Así el
   teclado nunca compite con el re-render de la lista.
+- El campo lee el **texto efectivo**: `text` (confirmado) **más `preedit-text`**
+  (lo que el teclado está componiendo). Muchos teclados de Android no confirman
+  la palabra hasta el espacio, así que filtrar solo por `text` dejaría la lista
+  sin cambios. Un `focus-guard` de 250 ms consulta si el texto efectivo cambió
+  y vuelve a pedir el foco si Android lo soltó; el reintento de foco solo actúa
+  con el campo vacío para no cortar la composición.
 - La lista se recorta a **60 filas** y el pie indica "Mostrando 60 de N. Escribe
   para afinar." cuando hay más coincidencias. Evita crear cientos de ítems en
   cada consulta.

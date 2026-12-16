@@ -53,24 +53,54 @@ export component FoodSearchDialog inherits Rectangle {
             ? root.variants[root.selected-variant].multiplier
             : 1.0;
 
+    //MAYUSCULAS// TEXTO EFECTIVO DEL BUSCADOR: LO CONFIRMADO MÁS LO QUE EL TECLADO COMPONE //
+    //MAYUSCULAS// MUCHOS TECLADOS DE ANDROID NO CONFIRMAN LA PALABRA HASTA EL ESPACIO //
+    property <string> query: search-field.text + search-field.preedit-text;
+
+    //MAYUSCULAS// ÚLTIMA CONSULTA ENVIADA A RUST: EVITA REPETIRLA EN CADA COMPROBACIÓN //
+    property <string> last-query: "";
+
     //MAYUSCULAS// ABRE EL TECLADO EN CUANTO APARECE EL DIÁLOGO //
     init => {
         search-field.focus();
         focus-retry.running = true;
     }
 
-    //MAYUSCULAS// REINTENTA EL FOCO CUANDO EL DIÁLOGO YA ESTÁ EN PANTALLA //
+    //MAYUSCULAS// CONECTA EL TECLADO OTRA VEZ CUANDO EL DIÁLOGO YA ESTÁ EN PANTALLA //
     //MAYUSCULAS// EN ANDROID EL PRIMER FOCO PUEDE LLEGAR ANTES QUE LA VENTANA ACTIVA //
     focus-retry := Timer {
-        interval: 150ms;
+        interval: 200ms;
         running: false;
 
         triggered => {
-            //MAYUSCULAS// NO ROBAR EL FOCO SI YA SE ELIGIÓ UN ALIMENTO //
-            if root.selected-food.id <= 0 {
+            //MAYUSCULAS// NO ROBAR EL FOCO SI YA SE ELIGIÓ UN ALIMENTO O SI YA HAY TEXTO //
+            //MAYUSCULAS// CON EL CAMPO VACÍO NO SE PIERDE NADA AL RECONECTAR EL TECLADO //
+            if root.selected-food.id <= 0 && root.query == "" {
+                //MAYUSCULAS// SOLTAR Y VOLVER A PEDIR EL FOCO FUERZA AL SISTEMA A RECONECTAR EL TECLADO //
+                search-field.clear-focus();
                 search-field.focus();
             }
             self.running = false;
+        }
+    }
+
+    //MAYUSCULAS// VIGILA EL FOCO Y EL TEXTO MIENTRAS EL DIÁLOGO ESTÁ ABIERTO //
+    //MAYUSCULAS// SI ANDROID SUELTA EL FOCO AL MOSTRAR EL TECLADO, LO RECUPERA AQUÍ //
+    focus-guard := Timer {
+        interval: 250ms;
+        running: true;
+
+        triggered => {
+            if root.selected-food.id <= 0 && !search-field.has-focus {
+                search-field.focus();
+            }
+
+            //MAYUSCULAS// RED DE SEGURIDAD PARA LOS TECLADOS QUE SOLO COMPONEN LA PALABRA //
+            //MAYUSCULAS// SI LLEGÓ TEXTO SIN DISPARAR EDITED, SE CONSULTA IGUAL //
+            if !search-delay.running && root.query != root.last-query {
+                root.last-query = root.query;
+                root.search(root.query, root.selected-category);
+            }
         }
     }
 
@@ -80,7 +110,8 @@ export component FoodSearchDialog inherits Rectangle {
         running: false;
 
         triggered => {
-            root.search(root.search-text, root.selected-category);
+            root.last-query = root.query;
+            root.search(root.query, root.selected-category);
         }
     }
 
@@ -217,7 +248,8 @@ export component FoodSearchDialog inherits Rectangle {
                             clicked => {
                                 root.selected-category = index;
                                 search-delay.running = false;
-                                root.search(root.search-text, index);
+                                root.last-query = root.query;
+                                root.search(root.query, index);
                             }
                         }
                     }

@@ -56,6 +56,7 @@ Estas cuatro reglas no se negocian:
 | Detalle de comida con lista de alimentos | ✅ |
 | Motor de reglas OMS/FAO (feedback por comida y por día) | ✅ |
 | Catálogo de 529 alimentos con búsqueda predictiva y recientes | ✅ |
+| Buscador fluido: espera a que dejes de escribir y limita la lista a 60 resultados | ✅ |
 | Tres tipos de porción y variantes de tamaño | ✅ |
 | Vista previa en vivo de la porción y validación inline | ✅ |
 | Cocina regional mexicana por pieza (moles, gorditas, empanadas, tamales) | ✅ |

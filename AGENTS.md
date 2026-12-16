@@ -78,6 +78,8 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ✅ Overlay CRT `Scanlines` (40 líneas) solo en el splash, junto al glitch RGB
 - ✅ Renderizador headless `examples/preview.rs` (renderer software de Slint, sin emulador): captura `main`, `splash`, `meal`, `summary`, `calendar`, `settings`, `sources`, `search`, `form` y los modales; `PREVIEW_PICK=texto` abre la ficha de un alimento concreto
 - ✅ Catálogo de 529 alimentos activos con columna `source` (BEDCA 151 / USDA 179 / recetas 3 / estimaciones 196) y búsqueda predictiva (sin acentos ni mayúsculas, prioriza los nombres que empiezan por el texto), 3 tipos de porción (`grams`/`unit`/`size`) y 159 variantes de tamaño; cada fila del buscador muestra su fuente ("BEDCA", "USDA", "receta calculada" o "estimación")
+- ✅ Buscador fluido con **debounce de 180 ms** (la consulta corre cuando el usuario deja de escribir) y **tope de 60 filas** con pie "Mostrando 60 de N"; abrir el diálogo pasó de ~437 ms a ~3 ms en el render de prueba y filtrar tarda <1 ms
+- ✅ Prueba de integración `tests/search_input.rs`: simula teclado real, filtra el catálogo, elige un alimento y confirma que queda guardado en la comida (120 tests en verde)
 - ✅ Chip "Recientes" en el buscador: los últimos alimentos registrados salen del historial de `meal_entries` y se filtran también por texto
 - ✅ Columna `foods.name_normalized` (migración v11) con índice: la búsqueda filtra en SQL sin renormalizar cada fila y prepara la deduplicación del catálogo importado
 - ✅ Migración v8 (`seed_foods_extra.sql`): añade 44 alimentos sin tocar los existentes, idempotente por el `UNIQUE(name)`
@@ -99,7 +101,7 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ⏳ Pendiente: más recetas mexicanas con ingredientes trazables (chiles rellenos, tinga, pollo enchilado)
 - ⏳ Pendiente: SLM (solo si es necesario, como feature opcional)
 - ⏳ Pendiente: capturas y primer release público del APK
-- 📌 APK 0.3.0: 9.38 MB (9.377.172 bytes) y `apksigner verify` devuelve `Verifies`. El `.so` crece ~4 KB sin comprimir por las recetas y las semillas, pero la compresión deja el APK en el mismo tamaño que la v0.2.0. Umbral de alarma: 9.5 MB (por debajo). Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
+- 📌 APK 0.3.1: 9.39 MB (9.385.364 bytes) y `apksigner verify` devuelve `Verifies`. El buscador suma ~8 KB por el debounce, el tope de filas y el pie de resultados; sigue por debajo del umbral de 9.5 MB. Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
 
 **Antes de decir "funciona", verificar que existe `target/release/apk/fragolina.apk` y que `apksigner verify` devuelve `Verifies`.**
 

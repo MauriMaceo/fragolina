@@ -31,14 +31,14 @@ La procedencia de los datos y la metodología de las recetas viven en
 
 | Dato | Valor |
 |---|---|
-| Versión de la app | `0.3.0` (`version-name` en `Cargo.toml`) |
+| Versión de la app | `0.3.1` (`version-name` en `Cargo.toml`) |
 | Versión del esquema | `12` (`PRAGMA user_version`) |
 | Catálogo | 529 alimentos activos |
 | Recetas calculadas | 3 (picadillo, milanesa de res, pollo a la poblana) |
 | Micronutrientes | 10 nutrientes en 38 alimentos |
 | Fuentes | USDA 179 · BEDCA 151 · recetas 3 · estimaciones 196 |
-| Tests | 119 en verde |
-| APK | 9,38 MB · `apksigner verify` → `Verifies` |
+| Tests | 120 en verde (incluye tecleo real en el buscador) |
+| APK | 9,39 MB · `apksigner verify` → `Verifies` |
 | Último hito cerrado | **M2 — Datos y confianza** |
 | Hito en curso | **M3 — Catálogo masivo con recetas trazables** |
 
@@ -193,6 +193,7 @@ el arranque.
 | 2026-12-14 | Importador **curado**, no volcado masivo | Traducir 7 793 nombres de USDA sin revisión habría roto la confianza |
 | 2026-12-14 | Bajar el objetivo de M3B de 2 000 a 500 alimentos | 500 nombres verificados valen más que 2 000 arbitrarios |
 | 2026-12-15 | Platillos mexicanos con **receta desglosada** | Permite recalcular macros y micronutrientes desde USDA/BEDCA |
+| 2026-12-15 | Buscador con debounce de 180 ms y tope de 60 filas | Reconstruir 529 filas por tecla bloqueaba el teclado; ahora abrir tarda ~3 ms |
 | 2026-12-15 | Nutrientes de receta solo con cobertura completa | Evitar subestimaciones silenciosas por ingredientes sin dato |
 
 ### Descartados
@@ -282,6 +283,7 @@ Y además:
 | 2026-12-14 | `v0.2.0` | Pantalla de fuentes, etiqueta de origen en el buscador y micronutrientes |
 | 2026-12-15 | Esquema `v11` | `name_normalized` + índice; búsqueda filtrada en SQL |
 | 2026-12-15 | `v0.3.0` | Recetas calculadas y recetario inicial con trazabilidad |
+| 2026-12-15 | `v0.3.1` | Buscador fluido: debounce, tope de 60 filas y foco reintentado al abrir |
 
 ---
 
@@ -290,4 +292,6 @@ Y además:
 1. Añadir **chiles rellenos** y **tinga de pollo** con receta desglosada.
 2. Arrancar M3B: diccionario de traducción y primer lote de USDA verificado.
 3. Revisar la cobertura de micronutrientes de los ingredientes de receta.
-4. Preparar capturas reales para M4 y el primer release público.
+4. Confirmar en dispositivo que el teclado del buscador escribe sin tirones y que
+   el pie "Mostrando 60 de N" aparece al desplazarse.
+5. Preparar capturas reales para M4 y el primer release público.

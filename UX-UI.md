@@ -194,6 +194,11 @@ Reglas de color:
 
 ### Resultados de búsqueda (FoodSearchDialog)
 - Cada alimento ocupa 56 px fijos; no usa `ListView`.
+- La consulta se lanza **180 ms después de la última tecla** (debounce). Así el
+  teclado nunca compite con el re-render de la lista.
+- La lista se recorta a **60 filas** y el pie indica "Mostrando 60 de N. Escribe
+  para afinar." cuando hay más coincidencias. Evita crear cientos de ítems en
+  cada consulta.
 - Toque corto selecciona; toque largo (600 ms) abre la confirmación de retirada
   del catálogo.
 - El ítem pulsado usa `accent-soft`; el seleccionado se marca con borde `accent`.

@@ -219,6 +219,14 @@ Notas de implementación del componente:
 - El `TouchArea` de arrastre cubre todo el track (20px de ancho): dentro de sus límites recibe los movimientos con el botón pulsado; fuera de ellos deja de recibirlos.
 - El signo del arrastre es `start-content - delta * (maximum / (track - handle))`: restar, porque `content-y` es negativo y arrastrar hacia abajo debe aumentar `-content-y`.
 
+### 8.7 Búsqueda: debounce y lista acotada
+Nunca se reconstruye una lista larga en cada tecla. El buscador usa un `Timer`
+de 180 ms que lanza la consulta cuando el usuario deja de escribir y la lista se
+recorta a 60 filas con un pie "Mostrando 60 de N". Medido en release: abrir el
+diálogo pasó de ~437 ms a ~3 ms y filtrar tarda menos de 1 ms. Si algún día hace
+falta mostrar cientos de filas, usar `ListView` (virtualizado), no un `for`
+dentro de `ScrollView`.
+
 ---
 
 ## 9. Datos y recetas (obligatorio antes de tocar el catálogo)

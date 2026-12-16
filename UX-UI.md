@@ -221,10 +221,26 @@ FoodSearchDialog)
   nombre en texto fijo, enfoca el campo al abrirse y previsualiza los macros ya
   escalados. Nunca expone campos de macros.
 
+### SettingsScreen (Configuración)
+- Una tarjeta blanca por sección, con `SectionTitle` (título 16 px / 700 y
+  subtítulo 12 px en `text-secondary`):
+  1. **Comidas** — chips 1-7 y un campo por nombre, cada uno numerado.
+  2. **Tu perfil** — nombre opcional, edad, peso, altura y género.
+  3. **Estilo de vida** — nivel de actividad y objetivo.
+  4. **Tu meta diaria** — resumen calculado en Rust, con barra de acento a la
+     izquierda; sin botones.
+  5. **Datos y privacidad** — acceso a Fuentes de datos y recordatorio de que
+     todo se queda en el teléfono.
+- Los campos usan fondo `bg-app` dentro de la tarjeta blanca y borde
+  `accent-soft`; el foco lo pone el propio `TextInput`.
+- El botón **Guardar** queda fijo abajo, fuera del scroll; el resto se desplaza.
+- Guardado automático del perfil con debounce de 300 ms; el botón solo cierra y
+  persiste los nombres de las comidas.
+
 ### Chips de selección (Settings)
-- 32 px de alto, radio 16 px, borde 1 px.
+- 34 px de alto, radio 17 px, borde 1 px.
 - Activo: fondo `accent`, texto `on-accent`.
-- Inactivo: fondo `bg-card`, borde `accent-soft`, texto `text-secondary`.
+- Inactivo: fondo `bg-app`, borde `accent-soft`, texto `text-secondary`.
 - Los 7 chips de número de comidas no tienen ancho fijo: usan
   `horizontal-stretch: 1` con el alignment por defecto del `HorizontalLayout`
   para repartirse el ancho y caber en 360 px.

@@ -5,9 +5,8 @@ hito y qué reglas rigen las versiones. **El alcance está cerrado:** no hay hit
 de crecimiento pendientes. No describe cómo se programa (eso está en
 [`SKILLS.md`](SKILLS.md)) ni cómo se ve (eso está en [`UX-UI.md`](UX-UI.md)).
 
-La procedencia de los datos y la metodología de las recetas viven en
-[`DATA.md`](DATA.md). El contexto operativo para agentes vive en
-[`AGENTS.md`](AGENTS.md).
+La procedencia de los datos vive en [`DATA.md`](DATA.md). El contexto operativo
+para agentes vive en [`AGENTS.md`](AGENTS.md).
 
 ---
 
@@ -34,14 +33,14 @@ La procedencia de los datos y la metodología de las recetas viven en
 
 | Dato | Valor |
 |---|---|
-| Versión de la app | `0.4.0` (`version-name` en `Cargo.toml`) |
+| Versión de la app | `0.5.0` (`version-name` en `Cargo.toml`) |
 | Versión del esquema | `13` (`PRAGMA user_version`) |
 | Catálogo | 527 alimentos activos |
 | Recetas | 0 (las tres calculadas se retiraron en la v0.4.0) |
 | Micronutrientes | 10 nutrientes en 38 alimentos |
 | Fuentes | USDA 179 · BEDCA 151 · estimaciones 197 |
 | Tests | 116 en verde (incluye tecleo real en el buscador) |
-| APK | 9,38 MB · `apksigner verify` → `Verifies` |
+| APK | 9,39 MB · `apksigner verify` → `Verifies` |
 | Último hito cerrado | **M3 — Catálogo y recetas trazables** (recetas retiradas en la v0.4.0) |
 | Hito en curso | **Ninguno: el alcance está cerrado** |
 
@@ -254,6 +253,7 @@ Y además:
 | 2026-12-15 | `v0.3.1` | Buscador fluido: debounce, tope de 60 filas y foco reintentado al abrir |
 | 2026-12-15 | Esquema `v13` | Las recetas calculadas se desactivan y el motor desaparece |
 | 2026-12-15 | `v0.4.0` | Se retiran las recetas; el catálogo queda en 527 alimentos |
+| 2026-12-15 | `v0.5.0` | Configuración por secciones: comidas, perfil, estilo de vida, meta y privacidad |
 
 ---
 

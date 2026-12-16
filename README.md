@@ -55,6 +55,7 @@ Estas cinco reglas no se negocian:
 | Cards de comida (1–7 comidas, nombres editables) | ✅ |
 | Barras de macros con progreso hacia metas | ✅ |
 | Perfil de usuario y metas personalizadas (Mifflin-St Jeor) | ✅ |
+| Configuración por secciones: comidas, perfil, estilo de vida y meta diaria | ✅ |
 | Detalle de comida con lista de alimentos | ✅ |
 | Motor de reglas OMS/FAO (feedback por comida y por día) | ✅ |
 | Catálogo de 527 alimentos con búsqueda predictiva y recientes | ✅ |

@@ -27,7 +27,7 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 **Filosofía no negociable:**
 - 100% offline. Sin llamadas a red, sin cuentas, sin telemetría.
 - Sin anuncios. Cero SDKs de terceros.
-- Ligera. APK actual: 9.38 MB. Objetivo: no superar los 10 MB.
+- Ligera. APK actual: 9.39 MB. Objetivo: no superar los 10 MB.
 - Rust puro. UI, lógica y datos en un solo lenguaje.
 - **Alcance cerrado.** No se añaden recetas, alimentos ni funciones nuevas. Solo se corrigen fallos y se mantiene lo que ya existe.
 
@@ -59,7 +59,7 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ✅ Cards de comida alineadas a la izquierda y a ancho completo del contenedor, con el gutter de la scrollbar intacto
 - ✅ Cards de comida con dos tamaños fijos (72px vacía / 140px con alimentos), máx. 3 alimentos + "+N más"
 - ✅ Barras de macros con `fill_ratio` (progreso hacia metas calculadas desde el perfil: Mifflin-St Jeor)
-- ✅ Pantalla de Configuración: chips 1-7, campos editables de nombre
+- ✅ Pantalla de Configuración reorganizada en tarjetas por sección: **Comidas** (chips 1-7 y campos de nombre numerados), **Tu perfil**, **Estilo de vida**, **Tu meta diaria** y **Datos y privacidad**; el botón Guardar queda fijo abajo
 - ✅ Componente reutilizable `meal_card.slint`
 - ✅ Safe area top y bottom compensados (`safe-area-insets` de Slint 1.18.1)
 - ✅ Separación de capas: `src/domain/state.rs`, `src/ui/bridge.rs`, `src/lib.rs` mínimo
@@ -99,7 +99,7 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ✅ Perfil de usuario (Capa 2) y metas personalizadas (Capa 3) con cálculo en vivo y guardado automático
 - ✅ Nombre opcional del usuario (migración v6, columna `user_profile.name`): campo en Settings y saludo "Hola, {nombre}" bajo la fecha solo si no está vacío
 - 🚫 **Alcance cerrado:** no queda ninguna receta en el catálogo (las tres calculadas se retiraron en la v13). Tampoco se añaden el importador curado de USDA, ni parser FTS5, ni SLM, ni funciones nuevas. Solo correcciones y mantenimiento.
-- 📌 APK 0.4.0: 9.38 MB (9.377.172 bytes) y `apksigner verify` devuelve `Verifies`. Retirar las recetas libera ~8 KB y deja el catálogo en 527 alimentos; sigue por debajo del umbral de 9.5 MB. Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
+- 📌 APK 0.5.0: 9.39 MB (9.385.364 bytes) y `apksigner verify` devuelve `Verifies`. La Configuración por secciones suma ~8 KB y deja el catálogo en 527 alimentos; sigue por debajo del umbral de 9.5 MB. Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
 
 **Antes de decir "funciona", verificar que existe `target/release/apk/fragolina.apk` y que `apksigner verify` devuelve `Verifies`.**
 

@@ -6,10 +6,9 @@ use rusqlite::{Connection, params};
 
 use super::DataError;
 use super::catalog;
-use super::recipes;
 
 //MAYUSCULAS// VERSIÓN ACTUAL DEL ESQUEMA GUARDADA EN PRAGMA USER_VERSION //
-const SCHEMA_VERSION: i64 = 12;
+const SCHEMA_VERSION: i64 = 13;
 
 //MAYUSCULAS// ABRE LA BASE DE DATOS EN DISCO Y APLICA LA MIGRACIÓN //
 pub fn open(path: &Path) -> Result<Connection, DataError> {
@@ -92,10 +91,15 @@ pub fn migrate(connection: &Connection) -> Result<(), DataError> {
         connection.execute_batch(include_str!("seed_nutrients_v10.sql"))?;
     }
 
-    //MAYUSCULAS// MIGRACIÓN V12: INGREDIENTES FALTANTES Y RECETAS CALCULADAS //
+    //MAYUSCULAS// MIGRACIÓN V12: INGREDIENTES QUE FALTABAN EN EL CATÁLOGO //
     if previous_version < 12 {
         connection.execute_batch(include_str!("seed_ingredients_v12.sql"))?;
-        recipes::install(connection)?;
+    }
+
+    //MAYUSCULAS// MIGRACIÓN V13: RETIRA DEL CATÁLOGO LAS RECETAS CALCULADAS //
+    //MAYUSCULAS// SE DESACTIVAN, NO SE BORRAN: EL HISTORIAL GUARDA SUS PROPIOS MACROS //
+    if previous_version < 13 {
+        connection.execute("UPDATE foods SET is_active = 0 WHERE source = 'receta'", [])?;
     }
 
     //MAYUSCULAS// MIGRACIÓN V11: NOMBRE NORMALIZADO PARA BUSCAR Y DEDUPLICAR //
@@ -790,5 +794,45 @@ mod tests {
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .expect("versión");
         assert_eq!(version, SCHEMA_VERSION);
+    }
+
+    //MAYUSCULAS// LA V13 RETIRA LAS RECETAS DEL CATÁLOGO SIN BORRAR SUS FILAS //
+    #[test]
+    fn la_migracion_v13_retira_las_recetas() {
+        let connection = open_in_memory().expect("conexión en memoria");
+
+        connection
+            .execute(
+                "INSERT INTO foods
+                    (name, category, source, is_active, portion_type, base_grams,
+                     calories, protein, carbs, fat, sodium, fiber)
+                 VALUES ('Receta de prueba', 'Mexicanos', 'receta', 1, 'unit', 200,
+                         300, 20, 10, 15, 400, 2)",
+                [],
+            )
+            .expect("receta de prueba");
+        connection
+            .pragma_update(None, "user_version", 12)
+            .expect("versión previa");
+
+        migrate(&connection).expect("migración");
+
+        let active: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM foods WHERE source = 'receta' AND is_active = 1",
+                [],
+                |row| row.get(0),
+            )
+            .expect("recetas activas");
+        assert_eq!(active, 0);
+
+        let stored: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM foods WHERE name = 'Receta de prueba'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("fila conservada");
+        assert_eq!(stored, 1);
     }
 }

@@ -545,7 +545,7 @@ mod tests {
         let connection = connection();
         let unknown: i64 = connection
             .query_row(
-                "SELECT COUNT(*) FROM foods WHERE source NOT IN ('BEDCA', 'USDA', 'manual', 'receta')",
+                "SELECT COUNT(*) FROM foods WHERE source NOT IN ('BEDCA', 'USDA', 'manual')",
                 [],
                 |row| row.get(0),
             )

@@ -40,7 +40,7 @@ Estas cinco reglas no se negocian:
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | Contexto operativo: stack, estado, estructura, trampas y protocolo de trabajo |
 | [`LEVELUP.md`](LEVELUP.md) | Hoja de ruta: hitos, criterios de cierre, versiones y convención de commits |
-| [`DATA.md`](DATA.md) | Procedencia de los datos, recetas calculadas y reglas de calidad |
+| [`DATA.md`](DATA.md) | Procedencia de los datos y reglas de calidad |
 | [`SKILLS.md`](SKILLS.md) | Convenciones de código Rust y Slint |
 | [`UX-UI.md`](UX-UI.md) | Paleta, tipografía, componentes y gotchas visuales |
 
@@ -57,12 +57,11 @@ Estas cinco reglas no se negocian:
 | Perfil de usuario y metas personalizadas (Mifflin-St Jeor) | ✅ |
 | Detalle de comida con lista de alimentos | ✅ |
 | Motor de reglas OMS/FAO (feedback por comida y por día) | ✅ |
-| Catálogo de 529 alimentos con búsqueda predictiva y recientes | ✅ |
+| Catálogo de 527 alimentos con búsqueda predictiva y recientes | ✅ |
 | Buscador fluido: espera a que dejes de escribir y limita la lista a 60 resultados | ✅ |
 | Tres tipos de porción y variantes de tamaño | ✅ |
 | Vista previa en vivo de la porción y validación inline | ✅ |
 | Cocina regional mexicana por pieza (moles, gorditas, empanadas, tamales) | ✅ |
-| Recetas calculadas con ingredientes trazables (picadillo, milanesa, pollo a la poblana) | ✅ |
 | Micronutrientes por 100 g (vitaminas y minerales) | ✅ |
 | Pantalla de fuentes con licencia y conteo por origen de datos | ✅ |
 | Macros fijados por el catálogo: el usuario solo ajusta la porción | ✅ |
@@ -170,13 +169,13 @@ fragolina/
 │   └── preview.rs        # Render headless de la UI (sin emulador)
 ├── AGENTS.md             # Contexto operativo para agentes
 ├── LEVELUP.md            # Hoja de ruta e hitos
-├── DATA.md               # Procedencia de datos y recetas
+├── DATA.md               # Procedencia de datos y reglas de calidad
 ├── SKILLS.md             # Convenciones de código
 ├── UX-UI.md              # Convenciones visuales
 ├── src/
 │   ├── lib.rs            # Punto de entrada de Android
 │   ├── domain/           # Estado, perfiles, metas, fechas y reglas OMS/FAO
-│   ├── data/             # SQLite, catálogo, recetas y semillas
+│   ├── data/             # SQLite, catálogo y semillas
 │   └── ui/               # Puente entre Slint y el dominio
 ├── ui/
 │   ├── main.slint        # Ventana, diálogos y transiciones
@@ -198,8 +197,9 @@ cargo run --example preview -- main 412 892 salida.ppm --demo
 ## Datos y licencias
 
 - **Valores nutricionales:** USDA FoodData Central (dominio público, CC0) y
-  BEDCA (uso libre citando la fuente). Los platillos con receta desglosada se
-  calculan sumando esos ingredientes; el resto se marca como estimación.
+  BEDCA (uso libre citando la fuente). Los platillos sin tabla oficial se marcan
+  como estimación. Las tres recetas calculadas que existieron hasta la `v0.3.1`
+  se retiraron en la `v0.4.0`.
 - **Metodología completa:** [`DATA.md`](DATA.md).
 - **Tipografía:** Press Start 2P, SIL Open Font License (`ui/fonts/OFL.txt`).
 - **Logo:** dibujado para el proyecto.
@@ -211,13 +211,12 @@ cargo run --example preview -- main 412 892 salida.ppm --demo
 La hoja de ruta completa vive en [`LEVELUP.md`](LEVELUP.md). Resumen:
 
 1. ✅ Fundaciones (app, SQLite, feedback, metas)
-2. ✅ Catálogo y búsqueda (529 alimentos, recientes, porciones)
+2. ✅ Catálogo y búsqueda (527 alimentos, recientes, porciones)
 3. ✅ Datos y confianza (pantalla de fuentes y micronutrientes)
-4. ✅ Catálogo y recetas trazables (tres recetas calculadas)
 
-**El alcance está cerrado.** No hay hitos de crecimiento pendientes: no se
-añadirán más recetas, más alimentos ni funciones nuevas. El proyecto se mantiene
-con correcciones y mantenimiento de lo que ya existe.
+**El alcance está cerrado.** No hay hitos de crecimiento pendientes: no hay
+recetas en la app y no se añadirán recetas, alimentos ni funciones nuevas. El
+proyecto se mantiene con correcciones y mantenimiento de lo que ya existe.
 
 ## Licencia
 

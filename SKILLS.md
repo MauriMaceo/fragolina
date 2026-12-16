@@ -3,7 +3,7 @@
 Este documento define las convenciones obligatorias de código. OpenCode debe leerlo antes de generar o modificar cualquier archivo.
 
 **Mapa:** comentarios · Rust · Slint · TOML · Git · prohibiciones · checklist ·
-lecciones de Slint · datos y recetas.
+lecciones de Slint · datos del catálogo.
 
 ---
 
@@ -229,48 +229,31 @@ dentro de `ScrollView`.
 
 ---
 
-## 9. Datos y recetas (obligatorio antes de tocar el catálogo)
+## 9. Datos del catálogo (obligatorio antes de tocarlo)
 
-La procedencia completa y la metodología viven en [`DATA.md`](DATA.md). Estas
-son las reglas de código que no se pueden saltar. **El catálogo y el recetario
-están cerrados:** se aplican al mantener lo existente, no para ampliarlo.
+La procedencia completa vive en [`DATA.md`](DATA.md). Estas son las reglas de
+código que no se pueden saltar. **El catálogo está cerrado:** se aplican al
+mantener lo existente, no para ampliarlo.
 
 ### 9.1 Ningún macro se teclea en la interfaz
-El usuario solo ajusta la porción. Todo valor nutricional sale de `foods` o de
-una receta calculada en `src/data/recipes.rs`.
+El usuario solo ajusta la porción. Todo valor nutricional sale de `foods`.
 
-### 9.2 Los ingredientes vienen de USDA o BEDCA
-Todo ingrediente de una receta debe existir en el catálogo con
-`source = 'USDA'` o `source = 'BEDCA'`. Si alguna vez se corrige una receta y
-falta un ingrediente, se añade en una semilla SQL nueva con su FDC ID
-documentado en `DATA.md`. No se añaden recetas nuevas.
+### 9.2 Cada fila declara su fuente
+`source` solo puede ser `USDA`, `BEDCA` o `manual` (estimación). Un test falla si
+aparece cualquier otro valor.
 
-### 9.3 Una receta es ingredientes + gramos
-```rust
-Recipe {
-    name: "Picadillo",
-    category: "Mexicanos",
-    portions: 4.0,
-    served_grams: 960.0,
-    ingredients: &[Ingredient { name: "Carne molida 90% magra", grams: 500.0 }],
-}
-```
-Los macros, el sodio, la fibra y los micronutrientes se suman al migrar. Una
-receta nunca lleva `calories` escrita a mano.
+### 9.3 Sin recetas
+No hay motor de recetas ni filas con `source = 'receta'`. No se añaden recetas ni
+platillos nuevos: el historial de comidas guarda sus propios macros y no depende
+del catálogo.
 
-### 9.4 Cobertura completa o nada
-Un nutriente de receta solo se publica si **todos** los ingredientes tienen dato
-para ese nutriente (`Totals::coverage`). Si falta uno, se omite. Hay un test que
-lo impide.
+### 9.4 Nombres normalizados
+`name` es único y `name_normalized` (minúsculas y sin acentos) se rellena en cada
+migración. Sirve para buscar en SQL y para detectar duplicados.
 
-### 9.5 Nunca una receta como ingrediente de otra
-El test `todos_los_ingredientes_existen` falla si un ingrediente tiene
-`source = 'receta'`. Dos recetas con el mismo nombre producen una fila
-sobrescrita y macros sin sentido.
-
-### 9.6 Cambios de datos siempre con tests
-- `cargo test recipes` valida ingredientes, porciones, rangos de cocina,
-  cobertura y idempotencia.
+### 9.5 Cambios de datos siempre con tests
 - `cargo test` completo debe quedar en verde antes del commit.
-- Revisar la ficha con el render headless:
+- La migración debe ser idempotente: correrla dos veces no duplica ni altera
+  filas.
+- Revisar el buscador con el render headless:
   `PREVIEW_PICK="Nombre" cargo run --example preview -- search 412 892 salida.ppm --demo`.

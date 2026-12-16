@@ -177,9 +177,8 @@ Reglas de color:
 - Primera tarjeta: compromiso de privacidad ("Sin conexión y sin cuentas").
 - Una tarjeta por fuente con nombre, conteo real a la derecha, licencia en
   `accent` y descripción en `text-secondary`.
-- **Recetas calculadas** y **platillos estimados** son tarjetas separadas: la
-  primera explica que los macros se suman de USDA/BEDCA; la segunda aclara que
-  son orientativos.
+- Una tarjeta de **platillos estimados** aclara que son orientativos y que no
+  tienen receta desglosada.
 - Cierra con una tarjeta explicativa sobre cómo leer los platillos y un pie con
   versión, tamaño del catálogo y modo sin conexión.
 
@@ -204,9 +203,8 @@ Reglas de color:
 - El ítem pulsado usa `accent-soft`; el seleccionado se marca con borde `accent`.
 - Chip "Recientes": aparece solo si hay historial y sale de `meal_entries`, sin
   repetir nombres; se combina con el texto del buscador.
-- Cada fila muestra al final de su subtítulo la fuente del dato: "BEDCA", "USDA",
-  "receta calculada" o "estimación". Refuerza la trazabilidad de la pantalla de
-  fuentes.
+- Cada fila muestra al final de su subtítulo la fuente del dato: "BEDCA", "USDA"
+  o "estimación". Refuerza la trazabilidad de la pantalla de fuentes.
 - Panel de porción con vista previa en vivo calculada en Rust:
   "15 g → 133 kcal · 0 P · 0 C · 15 G".
 - Cantidad vacía o no numérica: "Introduce una cantidad válida" y no se envía.

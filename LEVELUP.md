@@ -34,15 +34,15 @@ La procedencia de los datos y la metodología de las recetas viven en
 
 | Dato | Valor |
 |---|---|
-| Versión de la app | `0.3.1` (`version-name` en `Cargo.toml`) |
-| Versión del esquema | `12` (`PRAGMA user_version`) |
-| Catálogo | 529 alimentos activos |
-| Recetas calculadas | 3 (picadillo, milanesa de res, pollo a la poblana) |
+| Versión de la app | `0.4.0` (`version-name` en `Cargo.toml`) |
+| Versión del esquema | `13` (`PRAGMA user_version`) |
+| Catálogo | 527 alimentos activos |
+| Recetas | 0 (las tres calculadas se retiraron en la v0.4.0) |
 | Micronutrientes | 10 nutrientes en 38 alimentos |
-| Fuentes | USDA 179 · BEDCA 151 · recetas 3 · estimaciones 196 |
-| Tests | 120 en verde (incluye tecleo real en el buscador) |
-| APK | 9,39 MB · `apksigner verify` → `Verifies` |
-| Último hito cerrado | **M3 — Catálogo y recetas trazables** (solo 3A) |
+| Fuentes | USDA 179 · BEDCA 151 · estimaciones 197 |
+| Tests | 116 en verde (incluye tecleo real en el buscador) |
+| APK | 9,38 MB · `apksigner verify` → `Verifies` |
+| Último hito cerrado | **M3 — Catálogo y recetas trazables** (recetas retiradas en la v0.4.0) |
 | Hito en curso | **Ninguno: el alcance está cerrado** |
 
 ---
@@ -91,40 +91,25 @@ declarada dentro de la app.
 
 ---
 
-### M3 · Catálogo y recetas trazables — ✅ Cerrado (solo 3A)
+### M3 · Catálogo y recetas trazables — ✅ Cerrado y retirado
 
-**Objetivo:** crecer en alimentos y platillos sin sacrificar la trazabilidad.
-El crecimiento se detuvo aquí: no hay más lotes planificados.
+**Objetivo:** probar platillos calculados a partir de sus ingredientes. Se cerró
+con tres recetas y en la `v0.4.0` se retiraron: el proyecto no busca recetas.
 
-#### 3A · Recetas calculadas — ✅ Cerrado
+#### 3A · Recetas calculadas — ❌ Retirado en la v0.4.0
 
-- Motor de recetas en `src/data/recipes.rs`: ingredientes + gramos → macros,
-  sodio, fibra y micronutrientes.
-- Recetario publicado: **picadillo**, **milanesa de res** y **pollo a la poblana**.
-- Regla de cobertura: un micronutriente solo se publica si **todos** los
-  ingredientes lo tienen; si falta uno, se omite.
-- Ingredientes nuevos con FDC ID documentado en [`DATA.md`](DATA.md).
-- Pantalla de fuentes separa **recetas calculadas** de **platillos estimados**.
-
-**Criterio de cierre:** cada platillo del recetario se puede reconstruir a partir
-de sus ingredientes y las tablas USDA/BEDCA.
+- El motor `src/data/recipes.rs` se eliminó.
+- Las tres recetas (picadillo, milanesa de res y pollo a la poblana) quedan
+  desactivadas en el catálogo por la migración v13. El historial de comidas
+  conserva sus propios macros.
+- La metodología y la regla de cobertura se conservan en [`DATA.md`](DATA.md)
+  solo como referencia histórica.
 
 #### 3B · Importador curado — ❌ Descartado
 
 Se descarta. Ampliar el catálogo con un importador de USDA implicaba traducción
 revisada, deduplicación y mantenimiento continuo, y el autor no busca ese
-crecimiento. El catálogo se queda como está: 529 alimentos.
-
-#### Recetario publicado
-
-| Platillo | Estado |
-|---|---|
-| Picadillo | ✅ |
-| Milanesa de res | ✅ |
-| Pollo a la poblana | ✅ |
-
-**No se añadirán más recetas.** Las tres existentes se conservan y se mantienen,
-pero el recetario está cerrado.
+crecimiento. El catálogo se queda como está: 527 alimentos.
 
 ---
 
@@ -170,9 +155,10 @@ elige del catálogo. No se implementará.
 | 2026-12-14 | Importador **curado**, no volcado masivo | Traducir 7 793 nombres de USDA sin revisión habría roto la confianza |
 | 2026-12-14 | Bajar el objetivo de M3B de 2 000 a 500 alimentos | 500 nombres verificados valen más que 2 000 arbitrarios (M3B se descartó después) |
 | 2026-12-15 | Platillos mexicanos con **receta desglosada** | Permite recalcular macros y micronutrientes desde USDA/BEDCA |
-| 2026-12-15 | Buscador con debounce de 180 ms y tope de 60 filas | Reconstruir 529 filas por tecla bloqueaba el teclado; ahora abrir tarda ~3 ms |
+| 2026-12-15 | Buscador con debounce de 180 ms y tope de 60 filas | Reconstruir 527 filas por tecla bloqueaba el teclado; ahora abrir tarda ~3 ms |
 | 2026-12-15 | Nutrientes de receta solo con cobertura completa | Evitar subestimaciones silenciosas por ingredientes sin dato |
 | 2026-12-15 | **Cerrar el alcance**: no se añaden recetas ni funciones | El autor no busca ampliar la app; cada función nueva es peso y mantenimiento que nadie pidió |
+| 2026-12-15 | **Retirar las recetas calculadas** en la `v0.4.0` | Tampoco las existentes forman parte del alcance; el catálogo basta |
 
 ### Descartados
 
@@ -183,8 +169,8 @@ elige del catálogo. No se implementará.
 | Analítica o crash reporting | Prohibido por la filosofía del proyecto |
 | Importar USDA en inglés sin traducir | Inaceptable para una app enfocada a México |
 | Traducción automática sin revisión | Un nombre mal traducido es peor que no tener el alimento |
-| Ampliar el recetario (chiles rellenos, tinga, albóndigas) | El recetario se queda en tres platillos; no se añaden más recetas |
-| Importador curado de USDA (M3B) | Exige traducción y mantenimiento continuo; el catálogo se queda en 529 alimentos |
+| Recetario calculado o ampliado | Las tres recetas se retiraron en la `v0.4.0`; no forman parte del alcance |
+| Importador curado de USDA (M3B) | Exige traducción y mantenimiento continuo; el catálogo se queda en 527 alimentos |
 | Alias mexicanos, FTS5 y chip "Frecuentes" (M4) | La búsqueda actual cubre el uso real; no se añaden funciones nuevas |
 | Cobertura forzada del 80 % de micronutrientes (M5) | Obligaría a ampliar el catálogo, que está cerrado |
 | SLM empaquetado (M7) | Peso y complejidad que el autor no busca; el usuario elige del catálogo |
@@ -199,7 +185,7 @@ Formato: `tipo(alcance): resumen en presente`
 |---|---|
 | `feat` | Funcionalidad nueva visible para el usuario |
 | `fix` | Corrección de un fallo |
-| `data` | Cambios de catálogo, migraciones, recetas o semillas |
+| `data` | Cambios de catálogo, migraciones, semillas o datos |
 | `ui` | Cambios visuales sin lógica nueva |
 | `perf` | Rendimiento o tamaño del APK |
 | `docs` | Documentación |
@@ -209,11 +195,11 @@ Formato: `tipo(alcance): resumen en presente`
 Ejemplo:
 
 ```text
-data(recetas): calculo picadillo, milanesa y pollo a la poblana
+data(migración): retiro las recetas calculadas del catálogo
 
-- Ingredientes con FDC ID y gramos por receta.
-- Nutrientes solo con cobertura completa.
-- Pantalla de fuentes separa recetas de estimaciones.
+- La migración v13 desactiva las tres filas de origen "receta".
+- Se elimina el motor src/data/recipes.rs y sus tests.
+- Las entradas del historial conservan sus propios macros.
 ```
 
 Reglas:
@@ -241,7 +227,7 @@ Y además:
 - [ ] Render de las pantallas tocadas (`examples/preview.rs`).
 - [ ] `AGENTS.md` §3 actualizado con el estado real.
 - [ ] Tabla de la sección 2 de este archivo actualizada.
-- [ ] `DATA.md` actualizado si cambian fuentes o recetas.
+- [ ] `DATA.md` actualizado si cambian fuentes o datos.
 - [ ] Commit con la convención de la sección 5.
 - [ ] Tag y release si el hito cambia lo que el usuario ve.
 
@@ -266,6 +252,8 @@ Y además:
 | 2026-12-15 | Esquema `v11` | `name_normalized` + índice; búsqueda filtrada en SQL |
 | 2026-12-15 | `v0.3.0` | Recetas calculadas y recetario inicial con trazabilidad |
 | 2026-12-15 | `v0.3.1` | Buscador fluido: debounce, tope de 60 filas y foco reintentado al abrir |
+| 2026-12-15 | Esquema `v13` | Las recetas calculadas se desactivan y el motor desaparece |
+| 2026-12-15 | `v0.4.0` | Se retiran las recetas; el catálogo queda en 527 alimentos |
 
 ---
 

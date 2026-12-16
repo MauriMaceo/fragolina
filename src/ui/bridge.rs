@@ -215,7 +215,7 @@ pub fn setup(window: &MainWindow, database_path: &Path) {
                 Err(_) => return,
             };
 
-            let rows = catalog_rows(&connection, "", None);
+            let (rows, total) = catalog_rows(&connection, "", None);
 
             if let Some(window) = weak.upgrade() {
                 window.set_search_meal(meal_index);
@@ -225,10 +225,12 @@ pub fn setup(window: &MainWindow, database_path: &Path) {
                 ))));
                 window.set_search_category(0);
                 window.set_search_results(ModelRc::new(VecModel::from(rows)));
+                window.set_search_total(total as i32);
                 window.set_search_selected(FoodRow::default());
                 window.set_search_variants(ModelRc::new(VecModel::from(Vec::new())));
                 window.set_search_variant(1);
                 window.set_search_amount(SharedString::from(""));
+                window.set_search_text(SharedString::from(""));
                 window.set_search_preview(empty_preview());
                 window.set_search_nutrients(SharedString::from(""));
                 window.set_search_open(true);
@@ -243,10 +245,11 @@ pub fn setup(window: &MainWindow, database_path: &Path) {
 
         window.on_search_foods(move |text, category| {
             let category_name = category_name(&connection, category);
-            let rows = catalog_rows(&connection, &text, category_name.as_deref());
+            let (rows, total) = catalog_rows(&connection, &text, category_name.as_deref());
 
             if let Some(window) = weak.upgrade() {
                 window.set_search_results(ModelRc::new(VecModel::from(rows)));
+                window.set_search_total(total as i32);
                 window.set_search_selected(FoodRow::default());
                 window.set_search_variants(ModelRc::new(VecModel::from(Vec::new())));
                 window.set_search_variant(1);
@@ -692,24 +695,39 @@ fn has_recent(connection: &Connection) -> bool {
         .unwrap_or(false)
 }
 
+//MAYUSCULAS// MÁXIMO DE FILAS ENVIADAS A SLINT: EL RESTO SE CUENTA EN EL PIE //
+const MAX_SEARCH_ROWS: usize = 60;
+
 //MAYUSCULAS// BUSCA EN EL CATÁLOGO Y CONVIERTE EL RESULTADO EN FILAS DE SLINT //
-fn catalog_rows(connection: &Connection, text: &str, category: Option<&str>) -> Vec<FoodRow> {
+fn catalog_rows(
+    connection: &Connection,
+    text: &str,
+    category: Option<&str>,
+) -> (Vec<FoodRow>, usize) {
     //MAYUSCULAS// "RECIENTES" NO ES UNA CATEGORÍA REAL: SALE DEL HISTORIAL DE ENTRADAS //
     if category == Some("Recientes") {
         let needle = catalog::normalize(text);
-        return catalog::recent(connection, 24)
+        let foods: Vec<_> = catalog::recent(connection, 24)
             .unwrap_or_default()
-            .iter()
+            .into_iter()
             .filter(|food| needle.is_empty() || catalog::normalize(&food.name).contains(&needle))
-            .map(food_row)
             .collect();
+        let total = foods.len();
+        let rows = foods.iter().take(MAX_SEARCH_ROWS).map(food_row).collect();
+
+        return (rows, total);
     }
 
     match catalog::search(connection, text, category) {
-        Ok(foods) => foods.iter().map(food_row).collect(),
+        Ok(foods) => {
+            let total = foods.len();
+            let rows = foods.iter().take(MAX_SEARCH_ROWS).map(food_row).collect();
+
+            (rows, total)
+        }
         Err(error) => {
             eprintln!("Error buscando en el catálogo: {error}");
-            Vec::new()
+            (Vec::new(), 0)
         }
     }
 }

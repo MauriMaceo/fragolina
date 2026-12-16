@@ -31,7 +31,10 @@ export component FoodSearchDialog inherits Rectangle {
     //MAYUSCULAS// MICRONUTRIENTES DEL ALIMENTO ELEGIDO, POR CADA 100 G //
     in property <string> nutrients: "";
 
-    //MAYUSCULAS// TEXTO DEL BUSCADOR; SE ENVÍA A RUST EN CADA TECLA //
+    //MAYUSCULAS// TOTAL REAL DE COINCIDENCIAS; LA LISTA SE RECORTA PARA NO PESAR //
+    in property <int> total-results: 0;
+
+    //MAYUSCULAS// TEXTO DEL BUSCADOR; SE ENVÍA A RUST CUANDO EL USUARIO SE DETIENE //
     in-out property <string> search-text: "";
 
     callback close();
@@ -53,6 +56,32 @@ export component FoodSearchDialog inherits Rectangle {
     //MAYUSCULAS// ABRE EL TECLADO EN CUANTO APARECE EL DIÁLOGO //
     init => {
         search-field.focus();
+        focus-retry.running = true;
+    }
+
+    //MAYUSCULAS// REINTENTA EL FOCO CUANDO EL DIÁLOGO YA ESTÁ EN PANTALLA //
+    //MAYUSCULAS// EN ANDROID EL PRIMER FOCO PUEDE LLEGAR ANTES QUE LA VENTANA ACTIVA //
+    focus-retry := Timer {
+        interval: 150ms;
+        running: false;
+
+        triggered => {
+            //MAYUSCULAS// NO ROBAR EL FOCO SI YA SE ELIGIÓ UN ALIMENTO //
+            if root.selected-food.id <= 0 {
+                search-field.focus();
+            }
+            self.running = false;
+        }
+    }
+
+    //MAYUSCULAS// ESPERA A QUE EL USUARIO DEJE DE ESCRIBIR ANTES DE CONSULTAR //
+    search-delay := Timer {
+        interval: 180ms;
+        running: false;
+
+        triggered => {
+            root.search(root.search-text, root.selected-category);
+        }
     }
 
     //MAYUSCULAS// AL CAMBIAR DE ALIMENTO SE BORRA EL ERROR DE LA CANTIDAD ANTERIOR //
@@ -145,8 +174,9 @@ export component FoodSearchDialog inherits Rectangle {
                         horizontal-stretch: 1;
 
                         edited => {
-                            root.search-text = self.text;
-                            root.search(self.text, root.selected-category);
+                            //MAYUSCULAS// EL ENLACE YA COPIA EL TEXTO; SOLO REINICIA LA ESPERA //
+                            search-delay.running = false;
+                            search-delay.running = true;
                         }
                     }
                 }
@@ -186,6 +216,7 @@ export component FoodSearchDialog inherits Rectangle {
                         TouchArea {
                             clicked => {
                                 root.selected-category = index;
+                                search-delay.running = false;
                                 root.search(root.search-text, index);
                             }
                         }
@@ -274,6 +305,8 @@ export component FoodSearchDialog inherits Rectangle {
                                         hold.running = false;
                                         item.holding = false;
                                         if (!item.long-pressed) {
+                                            //MAYUSCULAS// CANCELA CUALQUIER BÚSQUEDA PENDIENTE ANTES DE ELEGIR //
+                                            search-delay.running = false;
                                             root.food-selected(food.id);
                                         }
                                         item.long-pressed = false;
@@ -290,6 +323,7 @@ export component FoodSearchDialog inherits Rectangle {
                             triggered => {
                                 item.holding = false;
                                 item.long-pressed = true;
+                                search-delay.running = false;
                                 root.catalog-delete-requested(food.id);
                             }
                         }
@@ -304,6 +338,15 @@ export component FoodSearchDialog inherits Rectangle {
                         wrap: word-wrap;
                     }
                 }
+            }
+
+            //MAYUSCULAS// AVISA CUANDO HAY MÁS COINCIDENCIAS DE LAS QUE SE LISTAN //
+            if root.results.length > 0 && root.total-results > root.results.length : Text {
+                text: "Mostrando \{root.results.length} de \{root.total-results}. Escribe para afinar.";
+                font-size: 11px;
+                color: Palette.text-secondary;
+                horizontal-alignment: center;
+                wrap: word-wrap;
             }
 
             //MAYUSCULAS// PANEL DE PORCIÓN: SOLO VISIBLE AL ELEGIR UN ALIMENTO //

@@ -60,6 +60,8 @@ export component MainWindow inherits Window {
     in-out property <[FoodVariantRow]> search-variants;
     in-out property <int> search-variant: 1;
     in-out property <string> search-amount: "";
+    in-out property <string> search-text: "";
+    in-out property <int> search-total: 0;
     in-out property <FoodPreview> search-preview;
     in-out property <string> search-nutrients: "";
 
@@ -279,8 +281,10 @@ export component MainWindow inherits Window {
         variants: root.search-variants;
         selected-variant <=> root.search-variant;
         amount-text <=> root.search-amount;
+        search-text <=> root.search-text;
         preview: root.search-preview;
         nutrients: root.search-nutrients;
+        total-results: root.search-total;
 
         close => {
             root.search-open = false;

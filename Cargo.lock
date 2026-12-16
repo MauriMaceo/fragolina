@@ -1364,8 +1364,10 @@ dependencies = [
 
 [[package]]
 name = "fragolina"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
+ "i-slint-backend-testing",
+ "i-slint-core",
  "rusqlite",
  "slint",
  "slint-build",

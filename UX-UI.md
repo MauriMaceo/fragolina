@@ -96,10 +96,10 @@ Reglas de color:
 - Dos tamaños SOLO: vacía (72 px) y con alimentos (140 px).
 - Vacía: nombre + "Sin alimentos" en cursiva + "Editar ›".
 - Con alimentos: nombre + máx. 3 alimentos + "+N más" si aplica.
-- **Secundaria**: fondo `bg-card-muted` (`#faf7fd`), radio 16 px, borde 1 px
-  `accent-soft` y sin sombra, para no competir con el resumen del día.
-- Mismo ancho que la card del resumen: la lista de comidas ocupa el scroll a
-  sangre y usa el gutter de 16 px como margen derecho.
+- **Secundaria**: fondo `bg-card-muted` (`#faf7fd`), radio 16 px y la misma
+  sombra suave que el resumen; solo el tono la distingue.
+- Mismo ancho y misma X que la card del resumen: ambas empiezan a 16 px y
+  terminan antes del gutter de 24 + 8 px del scroll.
 - Alimentos con prefijo "- " y texto elidido; toda la card es tocable (navega al
   detalle).
 
@@ -129,8 +129,9 @@ Reglas de color:
 - El icono de calendario se dibuja con `Rectangle`s, sin emoji. El engranaje sí
   es un glifo.
 - No hay flechas prev/next ni tira semanal: el historial vive en CalendarScreen.
-- Las cards de comida ocupan el ancho completo del scroll y su ancho coincide
-  con la card de resumen; la barra vive en el margen derecho de 16 px.
+- El resumen, el feedback y las cards de comida comparten la misma columna
+  (16 px de margen izquierdo y el gutter del scroll a la derecha). La cabecera
+  ocupa todo el ancho.
 
 ### Icono de launcher
 - SVG fuente `ui/assets/strawberry.svg` (el mismo arte del splash).
@@ -236,6 +237,8 @@ FoodSearchDialog)
      todo se queda en el teléfono.
 - Los campos usan fondo `bg-app` dentro de la tarjeta blanca y borde
   `accent-soft`; el foco lo pone el propio `TextInput`.
+- Las tarjetas comparten la X del botón **Guardar** (16 px desde el borde); el
+  gutter de 24 + 8 px queda libre a la derecha para la barra.
 - El botón **Guardar** queda fijo abajo, fuera del scroll; el resto se desplaza.
 - Guardado automático del perfil con debounce de 300 ms; el botón solo cierra y
   persiste los nombres de las comidas.
@@ -266,9 +269,8 @@ FoodSearchDialog)
 - Componente único `StyledScrollView` (`ui/components/styled_scrollbar.slint`)
   usado en TODOS los scrolls del proyecto.
 - Gutter configurable con la propiedad `gutter` (16 px por defecto; 24 px en
-  Settings, food_search_dialog y CalendarScreen) + 8 px de `padding-right` del
-  contenido = 32 px totales en esas pantallas. En MainScreen el scroll va a
-  sangre: gutter de 16 px y `padding-left` de 16 px en el contenido.
+  MainScreen, Settings, food_search_dialog y CalendarScreen) + 8 px de
+  `padding-right` del contenido = 32 px totales en esas pantallas.
 - No usar `ScrollView` con scrollbar nativa.
 
 ## Layout y gotchas de Slint (CRÍTICO)
@@ -315,6 +317,12 @@ hijo, exponer una propiedad (`in property <bool> autofocus`) y actuar en el
 Si un `example` o el bridge necesita cambiar la visibilidad de una capa, la
 propiedad debe ser `in-out` (p. ej. `splash-visible`, `meal-open`,
 `settings-open`, `search-open`).
+
+### Regla 10 — `x: 0` en el ScrollView de `StyledScrollView`
+Si el `ScrollView` interno es más angosto que su contenedor (por el gutter), se
+centra solo y desplaza el contenido a la derecha (12 px con un gutter de 24). El
+componente fija `x: 0` para que el gutter sea margen derecho puro. Sin eso, las
+tarjetas no coinciden con el botón Guardar en Configuración.
 
 ## Perfil y metas
 - Sección "Perfil y metas" separada de "Número de comidas" por un divisor.

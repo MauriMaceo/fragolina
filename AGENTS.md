@@ -56,10 +56,10 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ✅ Splash screen de 3 s con logo SVG de fresa **estilo sticker** con forma de culo (dos lóbulos redondeados y grieta central en Y), cuerpo `#f9464f`, contorno `#17151f` grueso, 10 semillas amarillas y 5 hojas verdes a 96px; vectorizado desde `logo/LOGO.jpeg`; título "Fragolina" en Press Start 2P 24px `#00ff88` con **glitch RGB animado** (canales cian y magenta desplazados por Timer, patrón casi siempre en 0), scanlines CRT y glow estático; subtítulo en monospace `#ffffff`; fondo negro
 - ✅ Ícono de launcher Android propio: `res/mipmap-*/ic_launcher.png` (48/72/96/144/192) + foreground adaptativo (108/162/216/324/432) y `res/mipmap-anydpi-v26/ic_launcher.xml` con fondo `#ede4f5`; declarado con `resources = "res"` e `icon = "@mipmap/ic_launcher"`
 - ✅ Pantalla principal: header con spacer izquierdo de 88px (equilibra calendario + ⚙️), fecha larga centrada ("Sábado 14 de noviembre de 2026"), saludo opcional; la fresa ya no aparece en el header; resumen del día y cards de comidas editables solo para hoy
-- ✅ Cards de comida con el mismo ancho horizontal que la card de resumen; se distinguen como secundarias con fondo `#faf7fd` y borde suave, sin sombra
+- ✅ Cards de comida con el mismo ancho y la misma X que la card de resumen, y con el mismo sombreado; se distinguen como secundarias por el fondo `#faf7fd`
 - ✅ Cards de comida con dos tamaños fijos (72px vacía / 140px con alimentos), máx. 3 alimentos + "+N más"
 - ✅ Barras de macros con `fill_ratio` (progreso hacia metas calculadas desde el perfil: Mifflin-St Jeor)
-- ✅ Pantalla de Configuración reorganizada en tarjetas por sección: **Comidas** (chips 1-7 y campos de nombre numerados), **Tu perfil**, **Estilo de vida**, **Tu meta diaria** y **Datos y privacidad**; el botón Guardar queda fijo abajo
+- ✅ Pantalla de Configuración reorganizada en tarjetas por sección: **Comidas** (chips 1-7 y campos de nombre numerados), **Tu perfil**, **Estilo de vida**, **Tu meta diaria** y **Datos y privacidad**; las tarjetas comparten la X del botón Guardar y el botón queda fijo abajo
 - ✅ Componente reutilizable `meal_card.slint`
 - ✅ Safe area top y bottom compensados (`safe-area-insets` de Slint 1.18.1)
 - ✅ Separación de capas: `src/domain/state.rs`, `src/ui/bridge.rs`, `src/lib.rs` mínimo
@@ -73,7 +73,7 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ✅ AddFoodDialog, EditFoodDialog, DeleteConfirm
 - ✅ Motor de reglas Capa 1 OMS/FAO (6 reglas, por comida y por día)
 - ✅ FeedbackList unificado y adaptativo: completo en MainScreen y en MealDetailScreen, sin tope de altura ni scroll interno; 0 mensajes no se renderiza y la altura crece con el contenido
-- ✅ StyledScrollView con barra custom redondeada (6px, radio 3px, #7c5cbf con fade), gutter configurable (16 px por defecto; 24 px en Settings, buscador y calendario con 8 px de padding interno = 32 px); en MainScreen el scroll va a sangre con gutter de 16 px y `padding-left` de 16 px
+- ✅ StyledScrollView con barra custom redondeada (6px, radio 3px, #7c5cbf con fade), gutter configurable (16 px por defecto; 24 px en MainScreen, Settings, buscador y calendario) + 8 px de padding interno = 32 px; `x: 0` evita que el ScrollView nativo se centre y desplace el contenido a la derecha
 - ✅ Tema único **Morado elegante** en `ui/theme.slint`: fondo lavanda `#ede4f5`, tarjetas blancas, cards secundarias `#faf7fd`, acento morado `#7c5cbf`, radios de 16/12/8 px y sombras sutiles; la columna `app_state.theme` se conserva con `DEFAULT 1` pero ya no se lee ni se escribe
 - ✅ Fuente Press Start 2P solo en el splash; el resto de la UI usa la tipografía del sistema con barras de macros continuas de 6 px
 - ✅ Overlay CRT `Scanlines` (40 líneas) solo en el splash, junto al glitch RGB

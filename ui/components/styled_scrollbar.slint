@@ -24,7 +24,9 @@ export component StyledScrollView inherits Rectangle {
     clip: true;
 
     //MAYUSCULAS// EL CONTENIDO NO PISA LA BARRA: EL ANCHO SE REDUCE SEGÚN EL GUTTER //
+    //MAYUSCULAS// x EN CERO: SIN ESTO EL SCROLLVIEW SE CENTRA Y DESPLAZA EL CONTENIDO A LA DERECHA //
     scroll := ScrollView {
+        x: 0;
         width: root.width - root.gutter;
         height: 100%;
         vertical-scrollbar-policy: always-off;

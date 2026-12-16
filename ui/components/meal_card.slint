@@ -21,9 +21,10 @@ export component MealCard inherits Rectangle {
     border-radius: 16px;
     background: Palette.bg-card-muted;
 
-    //MAYUSCULAS// CARD SECUNDARIA: BORDE SUAVE Y SIN SOMBRA, PARA NO COMPETIR CON EL RESUMEN //
-    border-width: 1px;
-    border-color: Palette.accent-soft;
+    //MAYUSCULAS// MISMA SOMBRA QUE LA CARD PRINCIPAL: SOLO EL TONO LAS DISTINGUE //
+    drop-shadow-color: #00000014;
+    drop-shadow-blur: 10px;
+    drop-shadow-offset-y: 3px;
 
     VerticalLayout {
         padding: 16px;

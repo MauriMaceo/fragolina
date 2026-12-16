@@ -2,6 +2,9 @@
 
 Este documento define las convenciones obligatorias de código. OpenCode debe leerlo antes de generar o modificar cualquier archivo.
 
+**Mapa:** comentarios · Rust · Slint · TOML · Git · prohibiciones · checklist ·
+lecciones de Slint · datos y recetas.
+
 ---
 
 ## 1. Estilo de comentarios (obligatorio)
@@ -215,3 +218,49 @@ Notas de implementación del componente:
 - Los `Timer` se identifican con `nombre := Timer { ... }`; `id: nombre;` no compila.
 - El `TouchArea` de arrastre cubre todo el track (20px de ancho): dentro de sus límites recibe los movimientos con el botón pulsado; fuera de ellos deja de recibirlos.
 - El signo del arrastre es `start-content - delta * (maximum / (track - handle))`: restar, porque `content-y` es negativo y arrastrar hacia abajo debe aumentar `-content-y`.
+
+---
+
+## 9. Datos y recetas (obligatorio antes de tocar el catálogo)
+
+La procedencia completa y la metodología viven en [`DATA.md`](DATA.md). Estas
+son las reglas de código que no se pueden saltar:
+
+### 9.1 Ningún macro se teclea en la interfaz
+El usuario solo ajusta la porción. Todo valor nutricional sale de `foods` o de
+una receta calculada en `src/data/recipes.rs`.
+
+### 9.2 Los ingredientes vienen de USDA o BEDCA
+Antes de escribir una receta, el ingrediente debe existir en el catálogo con
+`source = 'USDA'` o `source = 'BEDCA'`. Si falta, se añade primero en una
+semilla SQL nueva con su FDC ID documentado en `DATA.md`.
+
+### 9.3 Una receta es ingredientes + gramos
+```rust
+Recipe {
+    name: "Picadillo",
+    category: "Mexicanos",
+    portions: 4.0,
+    served_grams: 960.0,
+    ingredients: &[Ingredient { name: "Carne molida 90% magra", grams: 500.0 }],
+}
+```
+Los macros, el sodio, la fibra y los micronutrientes se suman al migrar. Una
+receta nunca lleva `calories` escrita a mano.
+
+### 9.4 Cobertura completa o nada
+Un nutriente de receta solo se publica si **todos** los ingredientes tienen dato
+para ese nutriente (`Totals::coverage`). Si falta uno, se omite. Hay un test que
+lo impide.
+
+### 9.5 Nunca una receta como ingrediente de otra
+El test `todos_los_ingredientes_existen` falla si un ingrediente tiene
+`source = 'receta'`. Dos recetas con el mismo nombre producen una fila
+sobrescrita y macros sin sentido.
+
+### 9.6 Cambios de datos siempre con tests
+- `cargo test recipes` valida ingredientes, porciones, rangos de cocina,
+  cobertura y idempotencia.
+- `cargo test` completo debe quedar en verde antes del commit.
+- Revisar la ficha con el render headless:
+  `PREVIEW_PICK="Nombre" cargo run --example preview -- search 412 892 salida.ppm --demo`.

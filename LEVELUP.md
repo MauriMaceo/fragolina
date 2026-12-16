@@ -1,11 +1,13 @@
 # LEVELUP.md — Hoja de ruta e hitos de Fragolina
 
 Este documento ordena el crecimiento del proyecto. No describe cómo se programa
-(eso está en `SKILLS.md`) ni cómo se ve (eso está en `UX-UI.md`): describe **qué
-se construye, en qué orden y cuándo se considera terminado**.
+(eso está en [`SKILLS.md`](SKILLS.md)) ni cómo se ve (eso está en
+[`UX-UI.md`](UX-UI.md)): describe **qué se construye, en qué orden y cuándo se
+considera terminado**.
 
-Un hito cerrado se convierte en uno o varios commits y, si cambia lo que el
-usuario ve, en un tag de git y una entrada de release en GitHub.
+La procedencia de los datos y la metodología de las recetas viven en
+[`DATA.md`](DATA.md). El contexto operativo para agentes vive en
+[`AGENTS.md`](AGENTS.md).
 
 ---
 
@@ -15,11 +17,13 @@ usuario ve, en un tag de git y una entrada de release en GitHub.
 2. **Nada se cierra sin verificación.** Un hito termina cuando pasa el checklist
    de la sección 5 y `AGENTS.md` §3 refleja el nuevo estado.
 3. **Los hitos no se renumeran ni se borran.** Si algo se descarta, se marca
-   como `Descartado` con el motivo.
+   como `Descartado` con el motivo. Los sub-hitos (3A, 3B) sí pueden añadirse.
 4. **El APK nunca se versiona.** Vive en `target/release/apk/fragolina.apk`; los
    releases de GitHub adjuntan el binario, no el repositorio.
 5. **La filosofía no se negocia:** sin red, sin cuentas, sin telemetría, sin
    SDKs de terceros. Cualquier hito que la rompa se rechaza.
+6. **La confianza manda sobre el conteo.** Es preferible un catálogo de 500
+   alimentos verificados que 2 000 nombres sin traducir ni revisar.
 
 ---
 
@@ -27,14 +31,16 @@ usuario ve, en un tag de git y una entrada de release en GitHub.
 
 | Dato | Valor |
 |---|---|
-| Versión de la app | `0.2.0` (`version-name` en `Cargo.toml`) |
-| Versión del esquema | `11` (`PRAGMA user_version`) |
-| Catálogo | 523 alimentos · 159 variantes de porción |
-| Micronutrientes | 10 nutrientes en 34 alimentos |
-| Fuentes | USDA 175 · BEDCA 151 · elaboración propia 197 |
-| Tests | 114 en verde |
-| APK | 9.38 MB · `apksigner verify` → `Verifies` |
+| Versión de la app | `0.3.0` (`version-name` en `Cargo.toml`) |
+| Versión del esquema | `12` (`PRAGMA user_version`) |
+| Catálogo | 529 alimentos activos |
+| Recetas calculadas | 3 (picadillo, milanesa de res, pollo a la poblana) |
+| Micronutrientes | 10 nutrientes en 38 alimentos |
+| Fuentes | USDA 179 · BEDCA 151 · recetas 3 · estimaciones 196 |
+| Tests | 119 en verde |
+| APK | 9,38 MB · `apksigner verify` → `Verifies` |
 | Último hito cerrado | **M2 — Datos y confianza** |
+| Hito en curso | **M3 — Catálogo masivo con recetas trazables** |
 
 ---
 
@@ -74,32 +80,55 @@ usuario ve, en un tag de git y una entrada de release en GitHub.
   reales por fuente, licencia y descripción.
 - Tabla `food_nutrients` con vitaminas y minerales por 100 g.
 - Línea de micronutrientes en la ficha del buscador.
-- Se elimina el alta manual: el usuario solo ajusta la porción y los macros se
-  recalculan desde el registro guardado.
+- Etiqueta de fuente en cada fila del buscador.
+- Se elimina el alta manual: el usuario solo ajusta la porción.
 
 **Criterio de cierre:** cualquier valor mostrado se puede rastrear a una fuente
 declarada dentro de la app.
 
 ---
 
-### M3 · Catálogo masivo — ⏳ Abierto
+### M3 · Catálogo masivo con recetas trazables — ⏳ En curso
 
-**Objetivo:** pasar de cientos a miles de alimentos sin teclear uno por uno.
+**Objetivo:** crecer en alimentos y platillos sin sacrificar la trazabilidad.
 
-- Script offline en `tools/` que convierte un volcado oficial en un TSV compacto
-  (`ui/assets/catalog_core.tsv`), versionado; el volcado original no se commitea.
-- Importación de **USDA FoodData Central** (dominio público, CC0) para alimentos
-  genéricos.
-- Evaluación de **Open Food Facts** filtrado a México para marcas; solo si se
-  acepta la licencia ODbL y se añade atribución visible.
-- Columna `name_normalized` con índice para no recorrer miles de filas por tecla.
-- Deduplicación por nombre normalizado contra el catálogo curado.
+#### 3A · Recetas calculadas — ✅ Cerrado
 
-**Criterio de cierre:** catálogo ≥ 2 000 alimentos, búsqueda < 100 ms en el
-dispositivo y APK < 9.8 MB.
+- Motor de recetas en `src/data/recipes.rs`: ingredientes + gramos → macros,
+  sodio, fibra y micronutrientes.
+- Primer recetario: **picadillo**, **milanesa de res** y **pollo a la poblana**.
+- Regla de cobertura: un micronutriente solo se publica si **todos** los
+  ingredientes lo tienen; si falta uno, se omite.
+- Ingredientes nuevos con FDC ID documentado en [`DATA.md`](DATA.md).
+- Pantalla de fuentes separa **recetas calculadas** de **platillos estimados**.
 
-**Riesgo:** los nombres en inglés de USDA no sirven tal cual; se importan solo
-categorías con nombre neutro o se traducen por lotes.
+**Criterio de cierre:** cada platillo nuevo se puede reconstruir a partir de sus
+ingredientes y las tablas USDA/BEDCA.
+
+#### 3B · Importador curado — ⏳ Abierto
+
+- Descargar USDA FoodData Central solo en el equipo de desarrollo.
+- Filtrar categorías genéricas y descartar alimentos branded.
+- Diccionario de traducción revisado; **nada se importa sin nombre verificado**.
+- Deduplicar por `name_normalized` contra el catálogo actual.
+- Generar una semilla SQL versionada y tests de integridad.
+
+**Criterio de cierre:** **500 alimentos nuevos verificados**, búsqueda < 100 ms
+en el dispositivo y APK < 9,8 MB.
+
+#### Recetario prioritario
+
+| Platillo | Estado |
+|---|---|
+| Picadillo | ✅ |
+| Milanesa de res | ✅ |
+| Pollo a la poblana | ✅ |
+| Chiles rellenos | ⏳ |
+| Tinga de pollo | ⏳ |
+| Pollo enchilado | ⏳ |
+| Albóndigas en chipotle | ⏳ |
+
+Cada uno se añade con receta desglosada, no con macros estimados.
 
 ---
 
@@ -156,6 +185,16 @@ el arranque.
 
 ---
 
+## 4. Decisiones registradas
+
+| Fecha | Decisión | Motivo |
+|---|---|---|
+| 2026-12-14 | Cerrar M2 y publicar `v0.2.0` | Pantalla de fuentes + etiqueta de origen listas y verificadas |
+| 2026-12-14 | Importador **curado**, no volcado masivo | Traducir 7 793 nombres de USDA sin revisión habría roto la confianza |
+| 2026-12-14 | Bajar el objetivo de M3B de 2 000 a 500 alimentos | 500 nombres verificados valen más que 2 000 arbitrarios |
+| 2026-12-15 | Platillos mexicanos con **receta desglosada** | Permite recalcular macros y micronutrientes desde USDA/BEDCA |
+| 2026-12-15 | Nutrientes de receta solo con cobertura completa | Evitar subestimaciones silenciosas por ingredientes sin dato |
+
 ### Descartados
 
 | Idea | Motivo |
@@ -163,10 +202,12 @@ el arranque.
 | API de terceros para macros | Rompe el requisito de funcionamiento sin red |
 | Edición libre de macros | Los datos deben venir del catálogo, no del usuario |
 | Analítica o crash reporting | Prohibido por la filosofía del proyecto |
+| Importar USDA en inglés sin traducir | Inaceptable para una app enfocada a México |
+| Traducción automática sin revisión | Un nombre mal traducido es peor que no tener el alimento |
 
 ---
 
-## 4. Convención de commits
+## 5. Convención de commits
 
 Formato: `tipo(alcance): resumen en presente`
 
@@ -174,20 +215,21 @@ Formato: `tipo(alcance): resumen en presente`
 |---|---|
 | `feat` | Funcionalidad nueva visible para el usuario |
 | `fix` | Corrección de un fallo |
-| `data` | Cambios de catálogo, migraciones o semillas |
+| `data` | Cambios de catálogo, migraciones, recetas o semillas |
 | `ui` | Cambios visuales sin lógica nueva |
 | `perf` | Rendimiento o tamaño del APK |
 | `docs` | Documentación |
 | `test` | Pruebas |
-| `chore` | Build, dependencias, scripts |
+| `chore` | Build, dependencias, scripts o releases |
 
 Ejemplo:
 
 ```text
-data(catálogo): añado cocina regional mexicana por pieza
+data(recetas): calculo picadillo, milanesa y pollo a la poblana
 
-- Migración v10 con 89 alimentos y 12 variantes.
-- Categoría Mexicanos al inicio de los chips.
+- Ingredientes con FDC ID y gramos por receta.
+- Nutrientes solo con cobertura completa.
+- Pantalla de fuentes separa recetas de estimaciones.
 ```
 
 Reglas:
@@ -198,14 +240,14 @@ Reglas:
 
 ---
 
-## 5. Checklist de cierre de hito
+## 6. Checklist de cierre de hito
 
 Antes de dar un hito por cerrado:
 
 ```bash
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
-cargo test
+PKG_CONFIG_PATH=$PWD/target/fontconfig/lib/pkgconfig cargo test
 ./scripts/build-release.sh
 $ANDROID_HOME/build-tools/35.0.0/apksigner verify target/release/apk/fragolina.apk
 ```
@@ -215,32 +257,37 @@ Y además:
 - [ ] Render de las pantallas tocadas (`examples/preview.rs`).
 - [ ] `AGENTS.md` §3 actualizado con el estado real.
 - [ ] Tabla de la sección 2 de este archivo actualizada.
-- [ ] Commit con la convención de la sección 4.
+- [ ] `DATA.md` actualizado si cambian fuentes o recetas.
+- [ ] Commit con la convención de la sección 5.
 - [ ] Tag y release si el hito cambia lo que el usuario ve.
 
 ---
 
-## 6. Versiones y tags
+## 7. Versiones y tags
 
-- Mientras no exista release público: `0.x.y`, subiendo la `x` en cada hito
-  visible y la `y` en correcciones.
+- Mientras no exista release público: `0.x.y`; la `x` sube con cada hito visible
+  y la `y` con correcciones.
 - A partir de M6: `1.0.0` y después semver estricto.
-- Cada tag es anotado (`git tag -a v0.2.0 -m "..."`) y lleva su release en
-  GitHub con el APK adjunto y las notas en español.
+- Cada tag es anotado (`git tag -a v0.3.0 -m "..."`) y lleva su release en GitHub
+  con el APK adjunto y notas en español.
 - `version-code` en `Cargo.toml` se incrementa siempre que se publique un APK;
   Android no reinstala un código repetido.
 
 ---
 
-## 7. Bitácora
+## 8. Bitácora
 
-| Hito | Estado | Qué dejó |
+| Fecha | Versión / cambio | Qué dejó |
 |---|---|---|
-| M0 · Fundaciones | ✅ | App funcional con SQLite, feedback y metas |
-| M1 · Catálogo y búsqueda | ✅ | 523 alimentos, recientes, porciones y Mexicanos |
-| M2 · Datos y confianza | ✅ | Pantalla de fuentes, micronutrientes y macros fijos; release v0.2.0 publicado |
-| M3 · Catálogo masivo | ⏳ | Siguiente paso |
-| M4 · Búsqueda inteligente | ⏳ | — |
-| M5 · Micronutrientes completos | ⏳ | — |
-| M6 · Primer release público | ⏳ | — |
-| M7 · SLM opcional | ⏳ | — |
+| 2026-12-14 | `v0.2.0` | Pantalla de fuentes, etiqueta de origen en el buscador y micronutrientes |
+| 2026-12-15 | Esquema `v11` | `name_normalized` + índice; búsqueda filtrada en SQL |
+| 2026-12-15 | `v0.3.0` | Recetas calculadas y recetario inicial con trazabilidad |
+
+---
+
+## 9. Próximos pasos inmediatos
+
+1. Recompilar y publicar el APK `v0.3.0`.
+2. Añadir chiles rellenos y tinga de pollo con receta desglosada.
+3. Arrancar M3B: diccionario de traducción y primer lote de USDA verificado.
+4. Revisar la cobertura de micronutrientes de los ingredientes de receta.

@@ -1,6 +1,22 @@
-# AGENTS.md — Contexto del proyecto Fragolina
+# AGENTS.md — Contexto operativo del proyecto Fragolina
 
-Este documento es la fuente de verdad para cualquier agente (OpenCode u otro) que trabaje en el repositorio. Debe leerse completo antes de tocar código. Las convenciones de código están en `SKILLS.md` y las visuales en `UX-UI.md`; ambas son de obligado cumplimiento.
+Este documento es la fuente de verdad **operativa** para cualquier agente
+(OpenCode u otro) que trabaje en el repositorio. Debe leerse completo antes de
+tocar código.
+
+**Mapa de documentación:**
+
+| Documento | Contenido |
+|---|---|
+| `README.md` | Cara pública, instalación y resumen de features |
+| `AGENTS.md` | Este documento: stack, estado, estructura, build, trampas y protocolo |
+| `LEVELUP.md` | Hoja de ruta, hitos, decisiones, versiones y convención de commits |
+| `DATA.md` | Procedencia de datos, recetas calculadas y reglas de calidad |
+| `SKILLS.md` | Convenciones de código Rust y Slint (obligatorio) |
+| `UX-UI.md` | Convenciones visuales y gotchas de Slint (obligatorio) |
+
+La hoja de ruta **no se duplica aquí**: vive en `LEVELUP.md`. Este documento
+describe el estado real y cómo trabajar sin romperlo.
 
 ---
 
@@ -61,12 +77,14 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ✅ Fuente Press Start 2P solo en el splash; el resto de la UI usa la tipografía del sistema con barras de macros continuas de 6 px
 - ✅ Overlay CRT `Scanlines` (40 líneas) solo en el splash, junto al glitch RGB
 - ✅ Renderizador headless `examples/preview.rs` (renderer software de Slint, sin emulador): captura `main`, `splash`, `meal`, `summary`, `calendar`, `settings`, `sources`, `search`, `form` y los modales; `PREVIEW_PICK=texto` abre la ficha de un alimento concreto
-- ✅ Catálogo de 523 alimentos con columna `source` (BEDCA 151 / USDA 175 / manual 197) y búsqueda predictiva (sin acentos ni mayúsculas, prioriza los nombres que empiezan por el texto), 3 tipos de porción (`grams`/`unit`/`size`) y 159 variantes de tamaño; cada fila del buscador muestra su fuente ("BEDCA", "USDA" o "receta propia")
+- ✅ Catálogo de 529 alimentos activos con columna `source` (BEDCA 151 / USDA 179 / recetas 3 / estimaciones 196) y búsqueda predictiva (sin acentos ni mayúsculas, prioriza los nombres que empiezan por el texto), 3 tipos de porción (`grams`/`unit`/`size`) y 159 variantes de tamaño; cada fila del buscador muestra su fuente ("BEDCA", "USDA", "receta calculada" o "estimación")
 - ✅ Chip "Recientes" en el buscador: los últimos alimentos registrados salen del historial de `meal_entries` y se filtran también por texto
 - ✅ Columna `foods.name_normalized` (migración v11) con índice: la búsqueda filtra en SQL sin renormalizar cada fila y prepara la deduplicación del catálogo importado
 - ✅ Migración v8 (`seed_foods_extra.sql`): añade 44 alimentos sin tocar los existentes, idempotente por el `UNIQUE(name)`
 - ✅ Migración v9 (`seed_foods_extra_v9.sql`): picadas, enchiladas por pieza, huevos en salsa roja/verde, Nutella, crema de cacahuate, Zucaritas, Cheerios, Corn Flakes, Choco Krispis y Special K con porciones por cucharada o taza
 - ✅ Migración v10 (`seed_foods_v10.sql`): categoría **Mexicanos** con 109 platillos por pieza (moles, barbacoa, cemitas y tortas, gorditas, empanadas, bocoles, huevos, tamales, tacos, tostadas, sincronizadas, chiles en nogada, caldos); papas en todas sus formas, hamburguesas con queso y de pollo, cuatro pizzas con rebanada chica/mediana/grande, bebidas alcohólicas y aguas tradicionales, gelatina con y sin azúcar
+- ✅ Migración v12 (`seed_ingredients_v12.sql` + `src/data/recipes.rs`): ingredientes USDA que faltaban (papa, chile poblano, pan molido, carne para milanesa) y **recetas calculadas** de picadillo, milanesa de res y pollo a la poblana; los macros se suman de los ingredientes, no se escriben a mano. Un nutriente de receta solo se publica si todos los ingredientes lo tienen (ver `DATA.md`)
+- ✅ La pantalla de fuentes separa **recetas calculadas** (cálculo propio sobre USDA/BEDCA) de **platillos estimados** (elaboración propia) y muestra el conteo real de cada grupo
 - ✅ Pantalla **Fuentes de datos** (`ui/screens/sources.slint`): se abre desde Configuración y muestra cada fuente con su licencia, su descripción y el conteo real de alimentos; el pie indica versión, tamaño del catálogo y modo sin conexión
 - ✅ Micronutrientes (migración v10, tabla `food_nutrients`): vitaminas A, B12, C y D, folato, calcio, hierro, magnesio, potasio y zinc por cada 100 g; la ficha del buscador muestra los cuatro primeros con su unidad
 - ✅ Vista previa en vivo de la porción en FoodSearchDialog ("15 g → 133 kcal · 0 P · 0 C · 15 G") calculada en Rust y validación inline de la cantidad
@@ -77,10 +95,11 @@ Aplicación Android de registro de alimentos y cálculo de macros diarios.
 - ⏳ Pendiente: parser determinista FTS5
 - ✅ Perfil de usuario (Capa 2) y metas personalizadas (Capa 3) con cálculo en vivo y guardado automático
 - ✅ Nombre opcional del usuario (migración v6, columna `user_profile.name`): campo en Settings y saludo "Hola, {nombre}" bajo la fecha solo si no está vacío
-- ⏳ Pendiente: importar un volcado con licencia libre (USDA FoodData Central CC0 u Open Food Facts ODbL) mediante un script offline en `tools/`
+- ⏳ Pendiente: importador **curado** de USDA (traducción revisada, deduplicación por `name_normalized`) para M3B; ver `DATA.md` §5
+- ⏳ Pendiente: más recetas mexicanas con ingredientes trazables (chiles rellenos, tinga, pollo enchilado)
 - ⏳ Pendiente: SLM (solo si es necesario, como feature opcional)
-- ⏳ Pendiente: capturas y GitHub Release del APK
-- 📌 APK 0.2.0: 9.38 MB (9.377.172 bytes) y `apksigner verify` devuelve `Verifies`. El hito de fuentes sumó la pantalla de trazabilidad, la etiqueta de origen en cada fila del buscador y ~54 KB frente a la v10. Umbral de alarma: 9.5 MB (por debajo). Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
+- ⏳ Pendiente: capturas y primer release público del APK
+- 📌 APK 0.3.0: 9.38 MB (9.377.172 bytes) y `apksigner verify` devuelve `Verifies`. El `.so` crece ~4 KB sin comprimir por las recetas y las semillas, pero la compresión deja el APK en el mismo tamaño que la v0.2.0. Umbral de alarma: 9.5 MB (por debajo). Próximo paso si vuelve a subir: `opt-level = "z"` o revisar dependencias.
 
 **Antes de decir "funciona", verificar que existe `target/release/apk/fragolina.apk` y que `apksigner verify` devuelve `Verifies`.**
 
@@ -102,12 +121,13 @@ fragolina/
 │   └── build-release.sh  # Build firmado; lee ~/.config/fragolina/signing.env
 ├── AGENTS.md             # Este documento
 ├── LEVELUP.md            # Hoja de ruta, hitos y convención de commits
+├── DATA.md               # Procedencia de datos y metodología de recetas
 ├── SKILLS.md             # Convenciones de código
 ├── UX-UI.md              # Convenciones visuales
 ├── src/
 │   ├── lib.rs            # Entry point android_main
 │   ├── domain/           # Estado, modelos, fechas, feedback y objetivos
-│   ├── data/             # SQLite: db.rs, repositories.rs, catalog.rs, seed_foods*.sql, seed_nutrients_v10.sql
+│   ├── data/             # SQLite: db.rs, repositories.rs, catalog.rs, recipes.rs, seed_*.sql
 │   └── ui/               # bridge.rs: puente entre Slint y el dominio
 ├── res/                  # Recursos Android del launcher
 │   ├── values/colors.xml # ic_launcher_background = #ede4f5
@@ -188,25 +208,24 @@ componentes y gotchas de Slint. Este documento es la fuente de verdad.
 
 - Scrollbar: ver sección "Scrollbar" en UX-UI.md. Componente único `StyledScrollView`.
 
-#8. Roadmap inmediato
+## 8. Hito actual y próximos pasos
 
-1. ✅ Splash + MainScreen + Settings (completado)
-2. ✅ Persistencia SQLite + MealDetailScreen + entrada manual (completado)
-3. ✅ Motor de feedback Capa 1 OMS/FAO (completado)
-4. ✅ Perfil de usuario + metas personales (completado)
-5. ✅ Catálogo de 523 alimentos + búsqueda predictiva y recientes (completado)
-6. ✅ Micronutrientes por cada 100 g y alta de cocina regional mexicana (completado)
-7. ⏳ Importación de un volcado con licencia libre (USDA CC0 / Open Food Facts ODbL)
-8. ⏳ Parser determinista FTS5
-9. ⏳ Capturas y primer release público del APK
-10. ⏳ SLM (feature opcional)
+La hoja de ruta completa, con criterios de cierre, decisiones y bitácora, vive en
+[`LEVELUP.md`](LEVELUP.md). No se duplica aquí.
 
-La app está enfocada al mercado mexicano. La base de datos actual es una semilla
-derivada de BEDCA/USDA y debe sustituirse por una fuente con licencia libre
-explícita antes de distribuir el catálogo como parte del proyecto.
+- **Último hito cerrado:** M2 — Datos y confianza (`v0.2.0`).
+- **Hito en curso:** M3 — Catálogo masivo con recetas trazables.
+  - 3A Recetas calculadas: cerrado (picadillo, milanesa, pollo a la poblana).
+  - 3B Importador curado: abierto; objetivo de **500 alimentos verificados**.
+- **Siguiente paso acordado:** más recetas mexicanas desglosadas y, después, el
+  diccionario de traducción de USDA.
 
+La app está enfocada al mercado mexicano. La base actual combina BEDCA, USDA y
+recetas propias; la metodología y las licencias están en [`DATA.md`](DATA.md).
 
-#9. Prohibiciones
+---
+
+## 9. Prohibiciones
 
     ❌ Dependencias de red.
 
@@ -233,14 +252,16 @@ explícita antes de distribuir el catálogo como parte del proyecto.
 
     Leer LEVELUP.md y comprobar en qué hito se está trabajando.
 
+    Leer DATA.md antes de tocar catálogo, recetas o fuentes.
+
     Verificar el estado actual con git log --oneline y git status.
 
     Si el estado no coincide con la sección 3, actualizar este documento antes de continuar.
 
     Implementar cambios siguiendo SKILLS.md.
 
-    Verificar con cargo fmt, cargo clippy, cargo test, cargo apk2 build.
+    Verificar con cargo fmt --check, cargo clippy --all-targets -- -D warnings, cargo test y ./scripts/build-release.sh.
 
-    Actualizar la sección 3 (Estado actual) y la tabla de LEVELUP.md tras cada avance significativo.
+    Actualizar la sección 3 (Estado actual), la tabla de LEVELUP.md y DATA.md si cambian fuentes o recetas.
 
-    Hacer commit con mensaje descriptivo en presente siguiendo la convención de LEVELUP.md §4.
+    Hacer commit con mensaje descriptivo en presente siguiendo la convención de LEVELUP.md §5.

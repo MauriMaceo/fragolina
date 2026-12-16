@@ -29,33 +29,44 @@ Estas cuatro reglas no se negocian:
 1. **100 % offline.** La app no abre un socket. No hay cuentas, ni sincronización,
    ni telemetría.
 2. **Cero anuncios.** Ningún SDK publicitario, de analytics o de crash reporting.
-3. **Ligera.** El APK pesa ~9 MB y el objetivo es no pasar de 10 MB.
+3. **Ligera.** El APK ronda los 9,4 MB y el objetivo es no pasar de 10 MB.
 4. **Rust puro.** Interfaz, lógica y datos en un solo lenguaje.
+
+## Documentación
+
+| Documento | Para qué sirve |
+|---|---|
+| [`AGENTS.md`](AGENTS.md) | Contexto operativo: stack, estado, estructura, trampas y protocolo de trabajo |
+| [`LEVELUP.md`](LEVELUP.md) | Hoja de ruta: hitos, criterios de cierre, versiones y convención de commits |
+| [`DATA.md`](DATA.md) | Procedencia de los datos, recetas calculadas y reglas de calidad |
+| [`SKILLS.md`](SKILLS.md) | Convenciones de código Rust y Slint |
+| [`UX-UI.md`](UX-UI.md) | Paleta, tipografía, componentes y gotchas visuales |
 
 ## Estado actual
 
 | Área | Estado |
 |---|---|
-| Splash con logo propio | ✅ |
+| Splash con logo propio y glitch RGB | ✅ |
 | Ícono de launcher (legacy + adaptativo) | ✅ |
-| Interfaz retro glitch (paleta neón, tipografía pixel, scanlines) | ✅ |
+| Tema **Morado elegante** en toda la app | ✅ |
 | Pantalla principal con fecha larga y resumen del día | ✅ |
 | Cards de comida (1–7 comidas, nombres editables) | ✅ |
 | Barras de macros con progreso hacia metas | ✅ |
 | Perfil de usuario y metas personalizadas (Mifflin-St Jeor) | ✅ |
 | Detalle de comida con lista de alimentos | ✅ |
 | Motor de reglas OMS/FAO (feedback por comida y por día) | ✅ |
-| Catálogo de 523 alimentos con búsqueda predictiva y recientes | ✅ |
-| Tres tipos de porción (gramos, unidad, tamaño) y 159 variantes | ✅ |
+| Catálogo de 529 alimentos con búsqueda predictiva y recientes | ✅ |
+| Tres tipos de porción y variantes de tamaño | ✅ |
 | Vista previa en vivo de la porción y validación inline | ✅ |
 | Cocina regional mexicana por pieza (moles, gorditas, empanadas, tamales) | ✅ |
+| Recetas calculadas con ingredientes trazables (picadillo, milanesa, pollo a la poblana) | ✅ |
 | Micronutrientes por 100 g (vitaminas y minerales) | ✅ |
 | Pantalla de fuentes con licencia y conteo por origen de datos | ✅ |
 | Macros fijados por el catálogo: el usuario solo ajusta la porción | ✅ |
 | Calendario de días pasados y resumen de solo lectura | ✅ |
 | Persistencia inmediata en SQLite | ✅ |
+| Importador curado de USDA | ⏳ |
 | Parser determinista FTS5 | ⏳ |
-| Importación de un volcado con licencia libre (USDA / Open Food Facts) | ⏳ |
 | Capturas y primer release público | ⏳ |
 
 ## Stack
@@ -136,16 +147,12 @@ adb install -r target/release/apk/fragolina.apk
 
 ```bash
 cargo fmt --check
-cargo clippy -- -D warnings
-cargo test
+cargo clippy --all-targets -- -D warnings
+PKG_CONFIG_PATH=$PWD/target/fontconfig/lib/pkgconfig cargo test
 apksigner verify target/release/apk/fragolina.apk
 ```
 
-`cargo test` necesita `fontconfig` en el host:
-
-```bash
-PKG_CONFIG_PATH=$PWD/target/fontconfig/lib/pkgconfig cargo test
-```
+`cargo test` necesita `fontconfig` en el host.
 
 ## Estructura
 
@@ -159,19 +166,24 @@ fragolina/
 ├── res/                  # Recursos Android (ícono del launcher)
 ├── examples/
 │   └── preview.rs        # Render headless de la UI (sin emulador)
+├── AGENTS.md             # Contexto operativo para agentes
+├── LEVELUP.md            # Hoja de ruta e hitos
+├── DATA.md               # Procedencia de datos y recetas
+├── SKILLS.md             # Convenciones de código
+├── UX-UI.md              # Convenciones visuales
 ├── src/
 │   ├── lib.rs            # Punto de entrada de Android
 │   ├── domain/           # Estado, perfiles, metas, fechas y reglas OMS/FAO
-│   ├── data/             # SQLite, repositorios, catálogo y semilla
+│   ├── data/             # SQLite, catálogo, recetas y semillas
 │   └── ui/               # Puente entre Slint y el dominio
-└── ui/
-    ├── main.slint        # Ventana, diálogos y transiciones
-    ├── theme.slint       # Paleta retro glitch (morado nocturno + neón)
-    ├── models.slint      # Structs compartidos
-    ├── screens/          # Splash, principal, calendario, detalle, ajustes
-    ├── components/       # Cards, barras, buscador, scrollbar, diálogos
-    ├── assets/           # Logo de la fresa (SVG)
-    └── fonts/            # Press Start 2P (SIL Open Font License)
+├── ui/
+│   ├── main.slint        # Ventana, diálogos y transiciones
+│   ├── theme.slint       # Paleta Morado elegante
+│   ├── models.slint      # Structs compartidos
+│   ├── screens/          # Splash, principal, calendario, detalle, fuentes, ajustes
+│   ├── components/       # Cards, barras, buscador, scrollbar, diálogos
+│   ├── assets/           # Logo de la fresa (SVG)
+│   └── fonts/            # Press Start 2P (SIL Open Font License)
 ```
 
 `examples/preview.rs` dibuja la interfaz real con el renderer software de Slint,
@@ -183,27 +195,23 @@ cargo run --example preview -- main 412 892 salida.ppm --demo
 
 ## Datos y licencias
 
-- **Valores nutricionales:** el catálogo semilla parte de
-  [BEDCA](https://www.bedca.net) (Base de Datos Española de Composición de
-  Alimentos) y de la base pública del
-  [USDA FoodData Central](https://fdc.nal.usda.gov), con valores redondeados.
-  La sustitución por una base con licencia explícitamente libre y orientada al
-  mercado mexicano es el siguiente paso del proyecto.
-- **Tipografía:** Press Start 2P, distribuida bajo SIL Open Font License
-  (`ui/fonts/OFL.txt`).
+- **Valores nutricionales:** USDA FoodData Central (dominio público, CC0) y
+  BEDCA (uso libre citando la fuente). Los platillos con receta desglosada se
+  calculan sumando esos ingredientes; el resto se marca como estimación.
+- **Metodología completa:** [`DATA.md`](DATA.md).
+- **Tipografía:** Press Start 2P, SIL Open Font License (`ui/fonts/OFL.txt`).
 - **Logo:** dibujado para el proyecto.
 - **Sin dependencias de red:** la app no consulta ningún servicio en tiempo de
   ejecución.
 
 ## Roadmap
 
-La hoja de ruta completa, con hitos, criterios de cierre y convención de commits,
-vive en [`LEVELUP.md`](LEVELUP.md). Resumen:
+La hoja de ruta completa vive en [`LEVELUP.md`](LEVELUP.md). Resumen:
 
 1. ✅ Fundaciones (app, SQLite, feedback, metas)
-2. ✅ Catálogo y búsqueda (523 alimentos, recientes, porciones)
+2. ✅ Catálogo y búsqueda (529 alimentos, recientes, porciones)
 3. ✅ Datos y confianza (pantalla de fuentes y micronutrientes)
-4. ⏳ Catálogo masivo (USDA / Open Food Facts, importación offline)
+4. ⏳ Catálogo masivo con recetas trazables (importador curado)
 5. ⏳ Búsqueda inteligente (alias mexicanos y FTS5)
 6. ⏳ Micronutrientes completos
 7. ⏳ Primer release público del APK
